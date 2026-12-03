@@ -29,9 +29,14 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <section id="suivi" hidden>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
-<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
+<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
 <div id="list"></div>
-<div class="storage"><div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
+<div class="storage">
+<h3>Importer ton tableau de contacts</h3>
+<p class="muted small">Dans Google Sheets, ouvre l’onglet Contacts, puis Fichier → Télécharger → Valeurs séparées par des virgules (.csv). Sélectionne ensuite le fichier ici.</p>
+<div class="actions section-gap"><button id="import-contacts" class="primary">Importer le CSV Contacts</button><input id="contacts-file" type="file" accept=".csv,text/csv" hidden></div>
+<p id="contacts-feedback" class="feedback" role="status"></p>
+<div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
 </section>
 <section id="local" hidden>
 <h2>Prospection locale</h2>
@@ -55,7 +60,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="form-grid">
 <label>Nom ou activité<input name="name" required maxlength="160" placeholder="Nom du coach ou de son entreprise"></label>
 <label>Niche<input name="niche" maxlength="160" placeholder="Gestion du stress"></label>
-<label>Canal de contact<select name="channel"><option>LinkedIn</option><option>Instagram</option><option>Site web</option></select></label>
+<label>Canal de contact<select name="channel"><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select></label>
 <label>Statut<select name="status"></select></label>
 <label>Lien du profil<input name="profile" type="url" placeholder="https://…" maxlength="1000"></label>
 <label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
@@ -148,7 +153,7 @@ function validated(data) {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
       || fields.some(field => typeof item[field] !== 'string')
       || !item.name.trim() || !statuses.includes(item.status)
-      || !['LinkedIn','Instagram','Site web'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
+      || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
       || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
@@ -365,6 +370,108 @@ byId('file').addEventListener('change', async event => {
     feedback.textContent = incoming.length ? 'Fiches ajoutées : ' + incoming.length : 'Aucune nouvelle fiche à importer.';
   } catch (error) { feedback.textContent = 'Import impossible. ' + error.message; }
 });
+function readCsv(text) {
+  const rows = [];
+  let row = [];
+  let value = '';
+  let quoted = false;
+  const content = text.replace(/^\uFEFF/, '');
+  for (let index = 0; index < content.length; index += 1) {
+    const char = content[index];
+    if (quoted) {
+      if (char === '"' && content[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else if (char === '"') quoted = false;
+      else value += char;
+    } else if (char === '"' && !value) {
+      quoted = true;
+    } else if (char === ',' || char === '\n' || char === '\r') {
+      row.push(value.trim());
+      value = '';
+      if (char !== ',') {
+        rows.push(row);
+        row = [];
+        if (char === '\r' && content[index + 1] === '\n') index += 1;
+      }
+    } else value += char;
+  }
+  if (quoted) throw Error('Une cellule CSV est incomplète.');
+  if (row.length || value) rows.push([...row, value.trim()]);
+  return rows;
+}
+function contactDate(value) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const parts = /^(\d{1,2})\s+([a-z.]+)\s+(\d{2}|\d{4})$/.exec(normalize(value));
+  if (!parts) return '';
+  const month = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(parts[2].slice(0,3)) + 1;
+  if (!month || Number(parts[1]) < 1 || Number(parts[1]) > 31) return '';
+  const year = parts[3].length === 2 ? '20' + parts[3] : parts[3];
+  return [year, String(month).padStart(2,'0'), parts[1].padStart(2,'0')].join('-');
+}
+function contactsFromCsv(content) {
+  const rows = readCsv(content);
+  const headers = rows.findIndex(row => row.some(cell => normalize(cell) === 'prenom')
+    && row.some(cell => normalize(cell) === 'url profil'));
+  if (headers === -1) throw Error('Ouvre l’onglet Contacts dans Google Sheets et télécharge son CSV.');
+  const columns = rows[headers].map(normalize);
+  const workflow = [
+    ['connexion','Envoyer une connexion'],
+    ['intro','Envoyer le message d’introduction'],
+    ['invitation','Envoyer l’invitation'],
+    ['relance','Faire la première relance'],
+    ['relance 2','Faire la deuxième relance']
+  ];
+  return rows.slice(headers + 1).flatMap(row => {
+    const value = label => row[columns.indexOf(label)] || '';
+    const name = [value('prenom'), value('nom')].filter(Boolean).join(' ');
+    if (!name) return [];
+    const rawProfile = value('url profil');
+    const profile = validUrl(rawProfile) ? rawProfile : '';
+    const channel = !profile ? 'À préciser' : /(^|\.)linkedin\.com$/.test(new URL(profile).hostname)
+      ? 'LinkedIn' : /(^|\.)instagram\.com$/.test(new URL(profile).hostname) ? 'Instagram' : 'Site web';
+    const steps = workflow.filter(([label]) => columns.includes(label)).map(([label, action]) => ({
+      label, action, date: value(label), done: ['true','vrai','oui'].includes(normalize(row[columns.indexOf(label) + 1] || ''))
+    }));
+    const next = steps.find(step => !step.done);
+    const notes = [
+      value('notes'),
+      value('email') && 'E-mail · ' + value('email'),
+      value('tel.') && 'Téléphone · ' + value('tel.'),
+      !profile && rawProfile && 'Profil mentionné · ' + rawProfile,
+      ...steps.map(step => step.label + ' · ' + (step.done ? 'fait' : 'à faire') + (step.date ? ' · ' + step.date : ''))
+    ].filter(Boolean).join('\n');
+    return [{
+      id: crypto.randomUUID(), name, niche: '', channel, profile, source: 'OBM Squad · Contacts',
+      status: steps.slice(1).some(step => step.done) ? 'Contacté' : 'À contacter',
+      priority: 'Normale', followup: next ? contactDate(next.date) : '',
+      notes, action: next?.action ?? ''
+    }];
+  });
+}
+byId('import-contacts').addEventListener('click', () => byId('contacts-file').click());
+byId('contacts-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const message = byId('contacts-feedback');
+  try {
+    const contacts = contactsFromCsv(await file.text());
+    const additions = [];
+    for (const contact of contacts) {
+      const duplicate = [...prospects, ...additions].some(item => {
+        if (contact.profile && item.profile) return profileKey(contact.profile) === profileKey(item.profile);
+        return normalize(contact.name) === normalize(item.name);
+      });
+      if (!duplicate) additions.push(contact);
+    }
+    if (additions.length) save(validated([...additions, ...prospects]));
+    message.textContent = contacts.length
+      ? 'Contacts ajoutés : ' + additions.length + ' · Doublons ignorés : ' + (contacts.length - additions.length) + '.'
+      : 'Aucun contact à importer dans le fichier.';
+  } catch (error) { message.textContent = 'Import impossible. ' + error.message; }
+});
+
 render();
 </script>
 </body>
