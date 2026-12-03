@@ -19,7 +19,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-ra
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
 <section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" id="discover">Voir les prospects repérés</button></section>
-<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="sources">Où chercher</button></nav>
+<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte">
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
@@ -29,9 +29,22 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-ra
 <section id="suivi" hidden>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
-<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
+<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
 <div id="list"></div>
 <div class="storage"><div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
+</section>
+<section id="local" hidden>
+<h2>Prospection locale</h2>
+<p class="muted section-gap">La Seyne-sur-Mer et la rade de Toulon. Ouvre les offres des prospects ou les pages des réseaux pour repérer des rencontres et des adhérents.</p>
+<h3 class="section-gap">Prospects près de chez toi</h3>
+<div id="local-lead-list" class="section-gap"></div>
+<h3 class="section-gap">Réseaux et collectifs locaux</h3>
+<div class="cards">
+<article class="card"><span class="tag">Toulon · Réseau d’indépendants</span><h3 class="section-gap">Team Pastèques</h3><p>Le réseau met en avant l’entrepreneuriat féminin. Son annuaire présente ses membres, notamment des coachs.</p><div class="row"><a href="https://teampasteques.fr/nos-pasteques/" target="_blank" rel="noopener noreferrer">Voir les membres ↗</a></div></article>
+<article class="card"><span class="tag">Toulon · Réseau de coachs</span><h3 class="section-gap">L’Agora de L’Archipel</h3><p>Des rencontres entre professionnels de l’accompagnement, avec des échanges entre pairs et des ateliers d’expérimentation.</p><div class="row"><a href="https://www.archipel-toulon.fr/lagora/" target="_blank" rel="noopener noreferrer">Découvrir L’Agora ↗</a></div></article>
+<article class="card"><span class="tag">La Seyne-sur-Mer · Collectif bien-être</span><h3 class="section-gap">Acteurs de Bien-être</h3><p>Un collectif local qui propose des ateliers, des journées et des week-ends thématiques.</p><div class="row"><a href="https://www.helloasso.com/associations/acteurs-de-bien-etre" target="_blank" rel="noopener noreferrer">Voir le collectif ↗</a></div></article>
+</div>
+<div class="panel"><h3>Explorer les environs sur Google Maps</h3><div class="actions section-gap"><a href="https://www.google.com/maps/search/?api=1&amp;query=coach+gestion+du+stress+La+Seyne-sur-Mer" target="_blank" rel="noopener noreferrer">Gestion du stress à La Seyne ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=ateliers+bien-%C3%AAtre+Toulon" target="_blank" rel="noopener noreferrer">Ateliers bien-être à Toulon ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=coach+confiance+en+soi+Six-Fours-les-Plages" target="_blank" rel="noopener noreferrer">Coaching à Six-Fours ↗</a></div></div>
 </section>
 <section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
 <p id="feedback" class="feedback" role="status"></p>
@@ -42,7 +55,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-ra
 <div class="form-grid">
 <label>Nom ou activité<input name="name" required maxlength="160" placeholder="Nom du coach ou de son entreprise"></label>
 <label>Niche<input name="niche" maxlength="160" placeholder="Gestion du stress"></label>
-<label>Canal de contact<select name="channel"><option>LinkedIn</option><option>Instagram</option></select></label>
+<label>Canal de contact<select name="channel"><option>LinkedIn</option><option>Instagram</option><option>Site web</option></select></label>
 <label>Statut<select name="status"></select></label>
 <label>Lien du profil<input name="profile" type="url" placeholder="https://…" maxlength="1000"></label>
 <label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
@@ -88,6 +101,19 @@ const leads = [
     question: 'Pour vos cycles en petit groupe, comment suivez-vous les places disponibles et les confirmations ?'
   }
 ];
+const localLeads = [
+  {
+    name: 'Jamila Saidi · EvoluMentis', niche: 'Gestion des émotions', city: 'La Seyne-sur-Mer',
+    profile: 'https://fr.linkedin.com/in/jamila-saidi-1a4843276',
+    offer: 'https://evolumentis.com/',
+    signal: 'En plus de ses accompagnements individuels, EvoluMentis présente des ateliers sur les émotions et la confiance en soi. Jamila publie aussi sur des projets menés avec des partenaires locaux.'
+  },
+  {
+    name: 'Évelyne Bori · EBYM', niche: 'Gestion du stress et confiance en soi', city: 'La Seyne-sur-Mer',
+    offer: 'https://ebym.fr/formation',
+    signal: 'EBYM présente des formations en entreprise sur la gestion du stress et la confiance en soi. Son cabinet est situé à La Seyne-sur-Mer.'
+  }
+];
 const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV prévu','Client','Clôturé'];
 const key = 'carnet-obm-v1';
 const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','action'];
@@ -122,7 +148,7 @@ function validated(data) {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
       || fields.some(field => typeof item[field] !== 'string')
       || !item.name.trim() || !statuses.includes(item.status)
-      || !['LinkedIn','Instagram'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
+      || !['LinkedIn','Instagram','Site web'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
       || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
@@ -163,6 +189,7 @@ function normalize(value) {
 }
 function render() {
   renderLeads();
+  renderLeadCards(byId('local-lead-list'), localLeads);
   byId('total').textContent = prospects.length;
   byId('conversations').textContent = prospects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
   byId('due-count').textContent = prospects.filter(isDue).length;
@@ -221,25 +248,37 @@ function profileKey(value) {
   } catch { return ''; }
 }
 function renderLeads() {
-  const list = byId('lead-list');
   const niche = byId('lead-niche').value;
+  renderLeadCards(byId('lead-list'), leads.filter(item => !niche || item.niche === niche));
+}
+function renderLeadCards(list, entries) {
   list.replaceChildren();
-  for (const lead of leads.filter(item => !niche || item.niche === niche)) {
+  for (const lead of entries) {
     const card = element('article', '', 'panel lead');
     const actions = element('div', '', 'actions');
-    const exists = prospects.some(item => profileKey(item.profile) === profileKey(lead.profile));
+    const exists = prospects.some(item => lead.profile
+      ? profileKey(item.profile) === profileKey(lead.profile)
+      : normalize(item.name) === normalize(lead.name));
     const add = element('button', exists ? 'Déjà dans Mes prospects' : 'Ajouter à Mes prospects', 'primary');
     add.disabled = exists;
     add.addEventListener('click', () => {
       openEditor(null, lead.offer);
-      for (const field of ['name','niche','profile']) form.elements[field].value = lead[field];
-      form.elements.notes.value = lead.signal;
-      form.elements.action.value = lead.question;
+      for (const field of ['name','niche','profile']) form.elements[field].value = lead[field] ?? '';
+      if (!lead.profile) {
+        form.elements.channel.value = 'Site web';
+        form.elements.profile.value = lead.offer;
+      }
+      form.elements.notes.value = [lead.city, lead.signal].filter(Boolean).join(' · ');
+      form.elements.action.value = lead.question ?? '';
       form.elements.status.value = 'À qualifier';
     });
-    actions.append(link('Voir l’offre ↗', lead.offer), link('Voir le profil LinkedIn ↗', lead.profile), add);
-    card.append(element('h3', lead.name), element('span', lead.niche, 'tag section-gap'),
-      element('p', lead.signal), element('p', 'Question à poser · ' + lead.question, 'muted'), actions);
+    actions.append(link('Voir l’offre ↗', lead.offer));
+    if (lead.profile) actions.append(link('Voir le profil LinkedIn ↗', lead.profile));
+    actions.append(add);
+    card.append(element('h3', lead.name), element('span', [lead.city, lead.niche].filter(Boolean).join(' · '), 'tag section-gap'),
+      element('p', lead.signal));
+    if (lead.question) card.append(element('p', 'Question à poser · ' + lead.question, 'muted'));
+    card.append(actions);
     list.append(card);
   }
 }
