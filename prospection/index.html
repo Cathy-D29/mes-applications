@@ -21,19 +21,13 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .board-scroll{overflow-x:auto;overflow-y:hidden;margin-bottom:8px;scrollbar-color:#0E8388 #E3F3EF;scrollbar-width:auto}
 .board-scroll div{height:1px}.board-scroll::-webkit-scrollbar{height:14px}.board-scroll::-webkit-scrollbar-thumb{background:#0E8388;border-radius:10px}.board-scroll::-webkit-scrollbar-track{background:#E3F3EF;border-radius:10px}
 .dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
+.sync-footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
+.sync-footer button{padding:6px 10px}.sync-footer .feedback{min-height:0;margin:6px 0 0}.sync-footer .feedback:empty{margin:0}
 </style>
 </head>
 <body>
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
-<section id="sync-panel" class="panel section-gap" hidden aria-label="Synchronisation des fiches">
-  <div class="row between"><strong id="sync-status" role="status">Synchronisation</strong><div class="actions">
-    <button id="sync-login" class="primary">Se connecter avec Google</button>
-    <button id="sync-copy" hidden>Copier les fiches de cet appareil</button>
-    <button id="sync-logout" hidden>Se déconnecter</button>
-  </div></div>
-  <p id="sync-error" class="feedback" role="alert"></p>
-</section>
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
@@ -83,6 +77,14 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 </section>
 <section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
 <p id="feedback" class="feedback" role="status"></p>
+<footer id="sync-panel" class="sync-footer" hidden aria-label="Synchronisation des fiches">
+  <div class="row between"><strong id="sync-status" role="status">Synchronisation</strong><div class="actions">
+    <button id="sync-login" class="primary">Se connecter avec Google</button>
+    <button id="sync-copy" hidden>Copier les fiches de cet appareil</button>
+    <button id="sync-logout" hidden>Se déconnecter</button>
+  </div></div>
+  <p id="sync-error" class="feedback" role="alert"></p>
+</footer>
 </main>
 <dialog id="editor" aria-labelledby="editor-title">
 <form id="form">
