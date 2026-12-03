@@ -26,7 +26,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
 <section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" id="discover">Voir les prospects repérés</button></section>
-<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
+<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Après la visio</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <section id="decouverte">
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
@@ -39,7 +39,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
 <details class="panel section-gap" open><summary><strong>Indicateurs de prospection</strong></summary><div id="kpi" class="metrics"></div><p class="muted small">Une intro envoyée confirme que la connexion a été acceptée. Les compteurs se basent sur les actions enregistrées dans tes fiches.</p></details>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><label>Délai avant la première relance (jours)<input id="intro-delay" type="number" min="1" max="90" value="5"></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div class="row between list-tools"><label>Première relance après l’intro (jours calendaires)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Délai proposé pour les prochaines intros. La date reste modifiable par fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
 <div class="storage">
 <h3>Importer ton tableau de contacts</h3>
@@ -50,6 +50,12 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="actions section-gap"><button id="import-opportunities">Importer le CSV Opportunités</button><input id="opportunities-file" type="file" accept=".csv,text/csv" hidden></div>
 <p id="opportunities-feedback" class="feedback" role="status"></p>
 <div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
+</section>
+<div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après visio</button></div>
+<section id="postvisio" hidden>
+<div class="row between"><h2>Après la visio</h2><button id="post-due" aria-pressed="false">Rappels à traiter</button></div>
+<p class="muted section-gap">Retrouve les visios réalisées, les restitutions à envoyer et les suivis jusqu’à la signature.</p>
+<div id="post-list" class="section-gap"></div>
 </section>
 <section id="local" hidden>
 <h2>Prospection locale</h2>
@@ -79,7 +85,8 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
 <label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
 <label>Étape de prospection<select name="stage"></select></label>
-<label>Date du prochain rappel<input name="followup" type="date"></label>
+<label id="prospecting-date">Date du prochain rappel<input name="followup" type="date"></label>
+<label id="post-date" hidden>Date du rappel après visio<input name="postDate" type="date"></label>
 <label>Consigner une visio réalisée<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
@@ -160,6 +167,7 @@ let prospects = [];
 let editing = null;
 let onlyDue = false;
 let boardMode = true;
+let onlyPostDue = false;
 let reminderDay = '';
 for (const index of stageOrder) {
   form.elements.stage.add(new Option(stages[index], String(index)));
@@ -228,6 +236,7 @@ function validated(data) {
         record.followup = '';
       }
     }
+    record.postDate = typeof item.postDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.postDate) ? item.postDate : '';
     return record;
   });
 }
@@ -276,10 +285,11 @@ function normalize(value) {
 function render() {
   renderLeads();
   renderLeadCards(byId('local-lead-list'), localLeads);
-  byId('total').textContent = prospects.length;
-  byId('conversations').textContent = prospects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
+  const activeProspects = prospects.filter(item => !meetingDate(item));
+  byId('total').textContent = activeProspects.length;
+  byId('conversations').textContent = activeProspects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
   reminderDay = today();
-  const dueCount = prospects.filter(isDue).length;
+  const dueCount = activeProspects.filter(isDue).length;
   byId('due-count').textContent = dueCount;
   byId('reminder').hidden = !dueCount;
   byId('reminder-label').textContent = dueCount === 1 ? '1 rappel à traiter' : dueCount + ' rappels à traiter';
@@ -288,7 +298,8 @@ function render() {
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
   renderKpi();
-  const visible = prospects.filter(item => (!onlyDue || isDue(item))
+  renderPostMeeting();
+  const visible = activeProspects.filter(item => (!onlyDue || isDue(item))
     && (!channel || channel === item.channel) && (!status || status === item.status)
     && (!stageFilter || getStage(item) === Number(stageFilter))
     && normalize(fields.map(field => item[field]).join(' ')).includes(query))
@@ -377,6 +388,93 @@ function render() {
     (boardMode ? lanes[stage] : list).append(card);
   }
   sizeTopScroll();
+}
+function renderPostMeeting() {
+  byId('post-due').setAttribute('aria-pressed', String(onlyPostDue));
+  byId('post-due').classList.toggle('primary', onlyPostDue);
+  const contacts = prospects.filter(item => meetingDate(item));
+  const dueCount = contacts.filter(postIsDue).length;
+  byId('post-reminder').hidden = !dueCount;
+  byId('post-reminder-label').textContent = dueCount + (dueCount === 1 ? ' rappel après visio à traiter' : ' rappels après visio à traiter');
+  const list = byId('post-list');
+  list.replaceChildren();
+  const visible = contacts.filter(item => !onlyPostDue || postIsDue(item))
+    .sort((a,b) => Number(postIsDue(b)) - Number(postIsDue(a)) || meetingDate(b).localeCompare(meetingDate(a)));
+  if (!visible.length) list.append(element('p', onlyPostDue ? 'Aucun rappel à traiter.' : 'Les fiches apparaissent ici dès que tu consignes une visio réalisée.', 'panel muted'));
+  for (const item of visible) {
+    const card = element('article', '', 'panel prospect');
+    const heading = element('div', '', 'row between');
+    const phase = postPhase(item);
+    const date = postDeadline(item);
+    heading.append(element('h3', item.name), element('span', phase, 'tag'));
+    card.append(heading, element('p', 'Visio du ' + displayDate(meetingDate(item)), 'muted'));
+    if (date) {
+      const label = phase === 'Restitution à envoyer' ? 'Restitution le ' : 'Rappel le ';
+      card.append(element('p', label + displayDate(date), postIsDue(item) ? 'tag urgent section-gap' : 'tag section-gap'));
+    }
+    const actions = element('div', '', 'actions');
+    if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
+    const edit = element('button', 'Modifier la fiche');
+    edit.addEventListener('click', () => openEditor(item));
+    actions.append(edit);
+    if (phase === 'Restitution à envoyer') {
+      postButton(actions, item, 'Restitution envoyée', 'Restitution envoyée', businessDate(today(), 4));
+    }
+    if (phase === 'En attente après restitution' || phase === 'Relancée après restitution') {
+      postButton(actions, item, 'Relance envoyée', 'Relance après restitution envoyée', businessDate(today(), 4));
+      postButton(actions, item, 'A répondu', 'Réponse après restitution');
+    }
+    if (!['Client','Suivi clôturé'].includes(phase)) {
+      postButton(actions, item, 'Contrat signé', 'Contrat signé', '', 'Client');
+    }
+    card.append(actions);
+    list.append(card);
+  }
+}
+function meetingDate(item) {
+  return [...item.notes.matchAll(/^Visio réalisée · (\d{4}-\d{2}-\d{2})$/gm)]
+    .map(match => match[1]).sort().at(-1) || '';
+}
+function postPhase(item) {
+  if (item.status === 'Client') return 'Client';
+  if (item.status === 'Clôturé') return 'Suivi clôturé';
+  if (/ · Réponse après restitution$/m.test(item.notes)) return 'Discussion après visio';
+  if (/ · Relance après restitution envoyée$/m.test(item.notes)) return 'Relancée après restitution';
+  if (/ · Restitution envoyée$/m.test(item.notes)) return 'En attente après restitution';
+  return 'Restitution à envoyer';
+}
+function postDeadline(item) {
+  const phase = postPhase(item);
+  if (['Client','Suivi clôturé','Discussion après visio'].includes(phase)) return '';
+  return item.postDate || (phase === 'Restitution à envoyer' ? businessDate(meetingDate(item), 1) : '');
+}
+function postIsDue(item) {
+  const date = postDeadline(item);
+  return Boolean(date && date <= today());
+}
+function displayDate(value) {
+  return value.split('-').reverse().join('/');
+}
+function businessDate(value, days) {
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  while (days > 0) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) days -= 1;
+  }
+  return date.toISOString().slice(0, 10);
+}
+function postButton(actions, item, label, eventName, date = '', status = item.status) {
+  const button = element('button', label, 'primary');
+  button.addEventListener('click', () => {
+    openEditor(item);
+    byId('editor-title').textContent = label;
+    form.elements.notes.value = [item.notes, today() + ' · ' + eventName].filter(Boolean).join('\n');
+    form.elements.postDate.value = date;
+    form.elements.status.value = status;
+    form.elements.postDate.focus();
+  });
+  actions.append(button);
 }
 function firstFollowupDate() {
   const input = byId('intro-delay');
@@ -495,6 +593,10 @@ function openEditor(item, source = '') {
     form.elements.source.value = source;
     if (source === 'Instagram') form.elements.channel.value = source;
   }
+  const afterMeeting = Boolean(item && meetingDate(item));
+  byId('post-date').hidden = !afterMeeting;
+  byId('prospecting-date').hidden = afterMeeting;
+  if (afterMeeting) form.elements.postDate.value = postDeadline(item);
   if (item) form.elements.stage.value = String(storedStage(item));
   editor.showModal();
   form.elements.name.focus();
@@ -507,6 +609,16 @@ byId('toggle-board').addEventListener('click', event => {
   event.currentTarget.setAttribute('aria-pressed', String(boardMode));
   event.currentTarget.textContent = boardMode ? 'Afficher en liste' : 'Afficher en tableau';
   render();
+});
+byId('post-due').addEventListener('click', () => {
+  onlyPostDue = !onlyPostDue;
+  renderPostMeeting();
+});
+byId('open-post-reminders').addEventListener('click', () => {
+  onlyPostDue = true;
+  show('postvisio');
+  renderPostMeeting();
+  byId('post-due').focus();
 });
 byId('open-reminders').addEventListener('click', () => {
   byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
@@ -537,11 +649,12 @@ form.addEventListener('submit', event => {
     values.notes = [...history, line].join('\n');
   }
   const stage = Number(form.elements.stage.value);
-  const item = {id: editing ?? crypto.randomUUID(), ...values, stage};
+  const item = {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
   try {
     const next = editing ? prospects.map(old => old.id === editing ? item : old) : [item, ...prospects];
+    if (meetingDate(item)) onlyPostDue = false;
     save(validated(next));
-    show('suivi');
+    show(meetingDate(item) ? 'postvisio' : 'suivi');
     if (!editing) {
       byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
       if (onlyDue) byId('due').click();
