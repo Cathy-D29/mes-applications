@@ -8,11 +8,11 @@
 :root{color-scheme:light;--ink:#17393A;--green:#08676B;--muted:#456160;--line:#D8E2DD;--paper:#F6F1E9;--white:#fff;--soft:#E3F3EF;--brand:#0E8388;--secondary:#4CADA9;--aqua:#54C1BC;--pink:#E9B3BB}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 header{border-bottom:4px solid var(--secondary);background:#123E40;color:white}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}.brand{font-weight:750}.mark{display:inline-grid;place-items:center;background:var(--aqua);color:#123E40;border-radius:10px;width:36px;height:36px;margin-right:8px;font-size:12px}
-.wrap{max-width:1120px;margin:auto;padding-inline:24px} main{padding-block:32px 64px}h1,h2,h3,p{margin:0}h1{font:clamp(2.5rem,6vw,4.7rem)/1 Georgia,serif;letter-spacing:-.05em;max-width:800px}h2{font:2rem/1.1 Georgia,serif}h3{font-size:1.04rem}.hero{padding:28px clamp(18px,4vw,36px);margin-bottom:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(115deg,#FFFCF8 35%,#E3F3EF);box-shadow:0 8px 26px #123E400A}.hero p{margin-top:16px;color:var(--muted);max-width:650px}.hero button{margin-top:22px}
+.wrap{max-width:1120px;margin:auto;padding-inline:24px} main{padding-block:32px 64px}h1,h2,h3,p{margin:0}h1{font:clamp(2rem,4vw,3rem)/1.1 Georgia,serif;letter-spacing:-.035em}h2{font:2rem/1.1 Georgia,serif}h3{font-size:1.04rem}
 nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid var(--line);margin-bottom:20px}button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--white);color:var(--ink);text-decoration:none}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:default}nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-current="page"]{border-bottom-color:var(--brand);color:var(--green)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #0E8388;outline-offset:3px}
 .metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #123E4009}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#185556}.urgent{background:var(--pink);color:#542331}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.lead .actions{margin-top:14px}.lead .button{border-color:var(--line)}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
 input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#123E40B8}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
-@media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.hero{padding-block:20px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
+@media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,31%);gap:12px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
 .lane{min-width:0;background:#E3F3EF;border:1px solid var(--line);border-radius:14px;padding:12px;scroll-snap-align:start}
 .lane>.panel{margin-top:10px;padding:12px}.lane-title{font-size:.95rem}.lane-empty{margin-top:10px;color:var(--muted)}
@@ -20,24 +20,27 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 @media(max-width:670px){.board{grid-auto-columns:minmax(245px,85%)}}
 .board-scroll{overflow-x:auto;overflow-y:hidden;margin-bottom:8px;scrollbar-color:#0E8388 #E3F3EF;scrollbar-width:auto}
 .board-scroll div{height:1px}.board-scroll::-webkit-scrollbar{height:14px}.board-scroll::-webkit-scrollbar-thumb{background:#0E8388;border-radius:10px}.board-scroll::-webkit-scrollbar-track{background:#E3F3EF;border-radius:10px}
+.dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
 </style>
 </head>
 <body>
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
-<section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" id="discover">Voir les prospects repérés</button></section>
-<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Après la visio</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
+<section class="dashboard" aria-labelledby="dashboard-title">
+<h1 id="dashboard-title">Tableau de bord</h1>
+<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
+<div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
+</section>
+<nav aria-label="Sections"><button data-view="suivi" aria-current="page">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
-<section id="decouverte">
+<section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
 <div class="filters"><select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option></select></div>
 <div id="lead-list"></div>
 </section>
-<section id="suivi" hidden>
+<section id="suivi">
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
-<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
-<details class="panel section-gap" open><summary><strong>Indicateurs de prospection</strong></summary><div id="kpi" class="metrics"></div><p class="muted small">Une intro envoyée confirme que la connexion a été acceptée. Les compteurs se basent sur les actions enregistrées dans tes fiches.</p></details>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
 <div class="row between list-tools"><label>Première relance après l’intro (jours calendaires)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Délai proposé pour les prochaines intros. La date reste modifiable par fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
@@ -53,7 +56,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 </section>
 <div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après visio</button></div>
 <section id="postvisio" hidden>
-<div class="row between"><h2>Après la visio</h2><button id="post-due" aria-pressed="false">Rappels à traiter</button></div>
+<div class="row between"><h2>Suivi commercial</h2><button id="post-due" aria-pressed="false">Rappels à traiter</button></div>
 <p class="muted section-gap">Retrouve les visios réalisées, les restitutions à envoyer et les suivis jusqu’à la signature.</p>
 <div id="post-list" class="section-gap"></div>
 </section>
@@ -572,7 +575,6 @@ function renderLeadCards(list, entries) {
   }
 }
 byId('lead-niche').addEventListener('change', renderLeads);
-byId('discover').addEventListener('click', () => show('decouverte'));
 function show(view) {
   for (const button of document.querySelectorAll('[data-view]')) {
     const active = button.dataset.view === view;
