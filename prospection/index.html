@@ -39,7 +39,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
 <details class="panel section-gap" open><summary><strong>Indicateurs de prospection</strong></summary><div id="kpi" class="metrics"></div><p class="muted small">Une intro envoyée confirme que la connexion a été acceptée. Les compteurs se basent sur les actions enregistrées dans tes fiches.</p></details>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div class="row between list-tools"><label>Délai avant la première relance (jours)<input id="intro-delay" type="number" min="1" max="90" value="5"></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
 <div class="storage">
 <h3>Importer ton tableau de contacts</h3>
@@ -137,8 +137,14 @@ const localLeads = [
 const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV prévu','Client','Clôturé'];
 const stages = [
   'Connexion à envoyer', 'Connexion en attente', 'Intro à envoyer',
-  'Relance 1', 'Relance 2', 'Relance 3', 'Relance 4', 'Relance 5', 'Suivi terminé'
+  'Relance 1', 'Relance 2', 'Relance 3', 'Relance 4', 'Relance 5', 'Suivi terminé',
+  'Intro envoyée · En attente de réponse', 'Discussion', 'Demande annulée'
 ];
+const finishedStage = 8;
+const introSentStage = 9;
+const discussionStage = 10;
+const cancelledStage = 11;
+const stageOrder = [0,1,2,introSentStage,discussionStage,3,4,5,6,7,finishedStage,cancelledStage];
 const completionLabels = [
   'Demande de connexion envoyée', 'Connexion acceptée', 'Message d’intro envoyé',
   'Relance 1 envoyée', 'Relance 2 envoyée', 'Relance 3 envoyée',
@@ -155,16 +161,21 @@ let editing = null;
 let onlyDue = false;
 let boardMode = true;
 let reminderDay = '';
-for (const [index, stage] of stages.entries()) {
-  form.elements.stage.add(new Option(stage, String(index)));
-  byId('filter-stage').add(new Option(stage, String(index)));
+for (const index of stageOrder) {
+  form.elements.stage.add(new Option(stages[index], String(index)));
+  byId('filter-stage').add(new Option(stages[index], String(index)));
 }
 function getStage(item) {
-  if (['Client','Clôturé'].includes(item.status)) return stages.length - 1;
+  const stage = storedStage(item);
+  return stage === introSentStage && item.followup && item.followup <= today() ? 3 : stage;
+}
+function storedStage(item) {
+  if (['Client','Clôturé'].includes(item.status)) return finishedStage;
   if (Number.isInteger(item.stage) && stages[item.stage]) return item.stage;
   if (/^relance 2 · fait/m.test(item.notes)) return 5;
   if (/^relance · fait/m.test(item.notes)) return 4;
-  if (/^(intro|invitation) · fait/m.test(item.notes)) return 3;
+  if (['En échange','RDV prévu'].includes(item.status)) return discussionStage;
+  if (/^(intro|invitation) · fait/m.test(item.notes)) return introSentStage;
   if (/^connexion · fait/m.test(item.notes)) return 1;
   return item.status === 'Contacté' ? 3 : 0;
 }
@@ -208,10 +219,29 @@ function validated(data) {
       }
     }
     if (record.stage === undefined && Number.isInteger(item.stage) && stages[item.stage]) record.stage = item.stage;
+    const inferred = storedStage({ ...record, stage: undefined });
+    if ([undefined, 3].includes(record.stage) && (inferred === introSentStage
+      || (record.stage === 3 && / · Message d’intro envoyé$/m.test(record.notes)))) {
+      record.stage = introSentStage;
+      if (/^(Envoyer l’invitation|Faire la première relance)$/.test(record.action)) {
+        record.action = '';
+        record.followup = '';
+      }
+    }
     return record;
   });
 }
 let storageReady = true;
+try {
+  const introDelay = localStorage.getItem('carnet-obm-intro-delay');
+  if (introDelay) byId('intro-delay').value = introDelay;
+} catch {}
+byId('intro-delay').addEventListener('change', event => {
+  const input = event.currentTarget;
+  if (input.value && input.reportValidity()) {
+    try { localStorage.setItem('carnet-obm-intro-delay', input.value); } catch {}
+  }
+});
 try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
 catch { storageReady = false; feedback.textContent = 'Impossible de lire la sauvegarde locale. Les modifications sont suspendues pour préserver les données.'; }
 function save(next) {
@@ -238,7 +268,7 @@ function today() {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
 function isDue(item) {
-  return item.followup && item.followup <= today() && getStage(item) < stages.length - 1;
+  return item.followup && item.followup <= today() && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item));
 }
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -269,12 +299,13 @@ function render() {
   list.classList.toggle('board', boardMode && visible.length > 0);
   byId('board-hint').hidden = !boardMode || !visible.length;
   const lanes = [];
-  if (boardMode && visible.length) for (const [index, stage] of stages.entries()) {
+  if (boardMode && visible.length) for (const index of stageOrder) {
+    const stage = stages[index];
     const lane = element('section', '', 'lane');
     const count = visible.filter(item => getStage(item) === index).length;
     lane.append(element('h3', stage + ' · ' + count, 'lane-title'));
     if (!count) lane.append(element('p', 'Aucun prospect', 'lane-empty small'));
-    lanes.push(lane);
+    lanes[index] = lane;
     list.append(lane);
   }
   if (!visible.length) {
@@ -300,7 +331,7 @@ function render() {
     edit.addEventListener('click', () => openEditor(item));
     if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
     actions.append(edit);
-    if (getStage(item) >= 3 && getStage(item) < 8 && !/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m.test(item.notes)) {
+    if ([3,4,5,6,7,introSentStage,discussionStage].includes(getStage(item)) && !/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m.test(item.notes)) {
       const invite = element('button', 'Invitation envoyée');
       invite.addEventListener('click', () => {
         openEditor(item);
@@ -311,7 +342,7 @@ function render() {
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
     if (item.action) card.append(element('p', 'Prochaine action — ' + item.action));
-    if (item.followup && getStage(item) < stages.length - 1) {
+    if (item.followup && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item))) {
       const date = item.followup.split('-').reverse().join('/');
       const line = element('p');
       line.append(element('span', 'Rappel le ' + date, isDue(item) ? 'tag urgent' : 'tag'));
@@ -324,8 +355,8 @@ function render() {
       advance.addEventListener('click', () => {
         openEditor(item);
         byId('editor-title').textContent = completion;
-        form.elements.stage.value = String(stage + 1);
-        form.elements.followup.value = '';
+        form.elements.stage.value = String(stage === 2 ? introSentStage : stage + 1);
+        form.elements.followup.value = stage === 2 ? firstFollowupDate() : '';
         form.elements.action.value = '';
         form.elements.notes.value = [item.notes, today() + ' · ' + completion].filter(Boolean).join('\n');
         if (stage >= 2 && ['À qualifier','À contacter'].includes(item.status)) form.elements.status.value = 'Contacté';
@@ -333,10 +364,42 @@ function render() {
       });
       actions.append(advance);
     }
+    if (stage === 1) {
+      addStageAction(actions, item, 'Demande annulée', cancelledStage);
+    }
+    if ([3,4,5,6,7,introSentStage].includes(stage)) {
+      addStageAction(actions, item, 'A répondu', discussionStage, '', 'En échange');
+    }
+    if (stage === introSentStage && !item.followup) {
+      addStageAction(actions, item, 'Pas de réponse · Planifier la relance', introSentStage, firstFollowupDate());
+    }
     card.append(actions);
     (boardMode ? lanes[stage] : list).append(card);
   }
   sizeTopScroll();
+}
+function firstFollowupDate() {
+  const input = byId('intro-delay');
+  const days = input.validity.valid && input.value ? Number(input.value) : 5;
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-');
+}
+function addStageAction(actions, item, label, stage, date = '', status = item.status) {
+  const button = element('button', label);
+  button.addEventListener('click', () => {
+    openEditor(item);
+    byId('editor-title').textContent = label;
+    form.elements.stage.value = String(stage);
+    form.elements.status.value = status;
+    form.elements.followup.value = date;
+    form.elements.action.value = '';
+    if (stage !== introSentStage) {
+      form.elements.notes.value = [item.notes, today() + ' · ' + label].filter(Boolean).join('\n');
+    }
+  });
+  actions.append(button);
 }
 function renderKpi() {
   const count = test => prospects.filter(item => test.test(item.notes)).length;
@@ -432,7 +495,7 @@ function openEditor(item, source = '') {
     form.elements.source.value = source;
     if (source === 'Instagram') form.elements.channel.value = source;
   }
-  if (item) form.elements.stage.value = String(getStage(item));
+  if (item) form.elements.stage.value = String(storedStage(item));
   editor.showModal();
   form.elements.name.focus();
 }
@@ -653,7 +716,7 @@ byId('opportunities-file').addEventListener('change', async event => {
       const canChangeStatus = !['Client','Clôturé'].includes(item.status);
       const status = canChangeStatus && additions.some(line => line.startsWith('Visio réalisée')) ? 'En échange'
         : canChangeStatus && dates.some(date => date >= today()) ? 'RDV prévu' : item.status;
-      return { ...item, status, notes: [...cleanNotes.filter(Boolean), ...additions].join('\n') };
+      return { ...item, status, stage: status === 'En échange' ? discussionStage : item.stage, notes: [...cleanNotes.filter(Boolean), ...additions].join('\n') };
     });
     if (changed) save(validated(updated));
     message.textContent = 'Fiches mises à jour : ' + changed + ' · Lignes sans correspondance unique : ' + (entries.length - matching.length) + '.';
