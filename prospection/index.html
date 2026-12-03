@@ -26,6 +26,14 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <body>
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
+<section id="sync-panel" class="panel section-gap" hidden aria-label="Synchronisation des fiches">
+  <div class="row between"><strong id="sync-status" role="status">Synchronisation</strong><div class="actions">
+    <button id="sync-login" class="primary">Se connecter avec Google</button>
+    <button id="sync-copy" hidden>Copier les fiches de cet appareil</button>
+    <button id="sync-logout" hidden>Se déconnecter</button>
+  </div></div>
+  <p id="sync-error" class="feedback" role="alert"></p>
+</section>
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
@@ -168,6 +176,7 @@ const editor = byId('editor');
 const feedback = byId('feedback');
 let prospects = [];
 let editing = null;
+let editingSnapshot = null;
 let onlyDue = false;
 let boardMode = true;
 let onlyPostDue = false;
@@ -265,12 +274,100 @@ byId('intro-delay').addEventListener('change', event => {
 });
 try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
 catch { storageReady = false; feedback.textContent = 'Impossible de lire la sauvegarde locale. Les modifications sont suspendues pour préserver les données.'; }
-function save(next) {
-  if (!storageReady) throw Error('Les modifications sont suspendues car les données locales sont illisibles.');
-  localStorage.setItem(key, JSON.stringify(next));
-  prospects = next;
+let syncClient;
+let cloud = null;
+let saving = false;
+function localRecords() {
+  return validated(JSON.parse(localStorage.getItem(key) || '[]'));
+}
+function updateSyncPanel() {
+  byId('sync-login').hidden = Boolean(cloud);
+  byId('sync-logout').hidden = !cloud;
+  byId('sync-logout').disabled = saving;
+  byId('sync-copy').hidden = cloud?.revision == null || !storageReady || !localRecords().length;
+  byId('sync-copy').disabled = saving;
+  byId('sync-status').textContent = !cloud ? 'Fiches sur cet appareil'
+    : cloud.revision == null ? 'Chargement du carnet en ligne…'
+    : 'Carnet synchronisé · ' + cloud.email;
+}
+async function save(next) {
+  if (saving) throw Error('Un enregistrement est en cours.');
+  if (cloud) {
+    if (cloud.revision == null) throw Error('Attends le chargement du carnet en ligne.');
+    const workspace = cloud;
+    saving = true;
+    updateSyncPanel();
+    try {
+      const revision = await syncClient.write(next, workspace.revision);
+      if (cloud === workspace && revision >= workspace.revision) {
+        workspace.revision = revision;
+        prospects = next;
+      }
+    } finally {
+      saving = false;
+      updateSyncPanel();
+    }
+  } else {
+    if (!storageReady) throw Error('Les modifications sont suspendues car les données locales sont illisibles.');
+    localStorage.setItem(key, JSON.stringify(next));
+    prospects = next;
+  }
   render();
 }
+function guardEditor() {
+  if (editing && JSON.stringify(prospects.find(item => item.id === editing)) !== editingSnapshot) {
+    throw Error('Cette fiche a changé. Ferme-la et ouvre-la à nouveau pour voir sa dernière version.');
+  }
+}
+async function setupSync() {
+  const { connectSynchronization } = await import('./sync.js');
+  const error = issue => { byId('sync-error').textContent = issue.message; };
+  syncClient = await connectSynchronization({
+    local() {
+      if (editor.open) editor.close();
+      cloud = null;
+      prospects = storageReady ? localRecords() : [];
+      updateSyncPanel();
+      render();
+    },
+    loading(email) {
+      if (editor.open) editor.close();
+      cloud = { email, revision: null };
+      updateSyncPanel();
+    },
+    remote(records, revision) {
+      if (!cloud || (cloud.revision !== null && revision < cloud.revision)) return;
+      try {
+        prospects = validated(records);
+        cloud.revision = revision;
+        updateSyncPanel();
+        render();
+      } catch (issue) { error(issue); }
+    },
+    error
+  });
+  if (!syncClient) return;
+  byId('sync-panel').hidden = false;
+  byId('sync-login').addEventListener('click', async () => {
+    byId('sync-error').textContent = '';
+    try { await syncClient.signIn(); } catch (issue) { error(issue); }
+  });
+  byId('sync-logout').addEventListener('click', async () => {
+    byId('sync-error').textContent = '';
+    try { await syncClient.signOut(); } catch (issue) { error(issue); }
+  });
+  byId('sync-copy').addEventListener('click', async () => {
+    try {
+      const additions = localRecords().filter(local => !prospects.some(remote =>
+        local.id === remote.id || (local.profile && remote.profile && profileKey(local.profile) === profileKey(remote.profile))));
+      if (additions.length) await save([...additions, ...prospects]);
+      byId('sync-error').textContent = additions.length
+        ? additions.length + ' fiche(s) copiée(s) dans ton carnet en ligne.'
+        : 'Toutes les fiches de cet appareil sont déjà présentes.';
+    } catch (issue) { error(issue); }
+  });
+}
+
 for (const status of statuses) {
   byId('filter-status').add(new Option(status));
   form.elements.status.add(new Option(status));
@@ -594,6 +691,7 @@ function show(view) {
 }
 function openEditor(item, source = '') {
   editing = item?.id ?? null;
+  editingSnapshot = item ? JSON.stringify(item) : null;
   form.reset();
   byId('form-feedback').textContent = '';
   byId('editor-title').textContent = editing ? 'Modifier le prospect' : 'Ajouter un prospect';
@@ -650,7 +748,7 @@ byId('due').addEventListener('click', () => {
   render();
 });
 for (const id of ['close','cancel']) byId(id).addEventListener('click', () => editor.close());
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
   const values = Object.fromEntries(fields.map(field => [field, form.elements[field].value.trim()]));
   const meeting = form.elements.heldMeeting.value;
@@ -662,9 +760,10 @@ form.addEventListener('submit', event => {
   const stage = Number(form.elements.stage.value);
   const item = {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
   try {
+    guardEditor();
     const next = editing ? prospects.map(old => old.id === editing ? item : old) : [item, ...prospects];
     if (meetingDate(item)) onlyPostDue = false;
-    save(validated(next));
+    await save(validated(next));
     show(meetingDate(item) ? 'postvisio' : 'suivi');
     if (!editing) {
       byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
@@ -675,10 +774,11 @@ form.addEventListener('submit', event => {
     feedback.textContent = 'Fiche enregistrée.';
   } catch (error) { byId('form-feedback').textContent = error.message; }
 });
-byId('delete').addEventListener('click', () => {
+byId('delete').addEventListener('click', async () => {
   if (!confirm('Supprimer cette fiche ?')) return;
   try {
-    save(prospects.filter(item => item.id !== editing));
+    guardEditor();
+    await save(prospects.filter(item => item.id !== editing));
     editor.close();
     feedback.textContent = 'Fiche supprimée.';
   } catch (error) { byId('form-feedback').textContent = error.message; }
@@ -703,7 +803,7 @@ byId('file').addEventListener('change', async event => {
     if (data?.version !== 1) throw Error('Version de sauvegarde non reconnue.');
     const known = new Set(prospects.map(item => item.id));
     const incoming = validated(data.prospects).filter(item => !known.has(item.id));
-    if (incoming.length) save([...incoming, ...prospects]);
+    if (incoming.length) await save([...incoming, ...prospects]);
     feedback.textContent = incoming.length ? 'Fiches ajoutées : ' + incoming.length : 'Aucune nouvelle fiche à importer.';
   } catch (error) { feedback.textContent = 'Import impossible. ' + error.message; }
 });
@@ -803,7 +903,7 @@ byId('contacts-file').addEventListener('change', async event => {
       });
       if (!duplicate) additions.push(contact);
     }
-    if (additions.length) save(validated([...additions, ...prospects]));
+    if (additions.length) await save(validated([...additions, ...prospects]));
     message.textContent = contacts.length
       ? 'Contacts ajoutés : ' + additions.length + ' · Doublons ignorés : ' + (contacts.length - additions.length) + '.'
       : 'Aucun contact à importer dans le fichier.';
@@ -842,12 +942,17 @@ byId('opportunities-file').addEventListener('change', async event => {
         : canChangeStatus && dates.some(date => date >= today()) ? 'RDV prévu' : item.status;
       return { ...item, status, stage: status === 'En échange' ? discussionStage : item.stage, notes: [...cleanNotes.filter(Boolean), ...additions].join('\n') };
     });
-    if (changed) save(validated(updated));
+    if (changed) await save(validated(updated));
     message.textContent = 'Fiches mises à jour : ' + changed + ' · Lignes sans correspondance unique : ' + (entries.length - matching.length) + '.';
   } catch (error) { message.textContent = 'Import impossible. ' + error.message; }
 });
 
 render();
+setupSync().catch(issue => {
+  byId('sync-panel').hidden = false;
+  byId('sync-login').hidden = true;
+  byId('sync-error').textContent = 'Synchronisation indisponible. ' + issue.message;
+});
 </script>
 </body>
 </html>
