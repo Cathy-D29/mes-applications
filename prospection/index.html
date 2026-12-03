@@ -19,7 +19,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-ra
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
 <section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" id="discover">Voir les prospects repérés</button></section>
-<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="sources">Où chercher</button><button data-view="methode">Comment prospecter</button></nav>
+<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte">
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
@@ -34,12 +34,6 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-ra
 <div class="storage"><div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
 </section>
 <section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
-<section id="methode" hidden><h2>Comment prospecter</h2>
-<div class="panel section-gap"><h3>Choisis un profil précis</h3><p>Pour commencer, cible des coachs francophones en gestion du stress ou en confiance en soi qui vendent déjà un programme et animent des ateliers récurrents. Ces formats multiplient les inscriptions, les échéances et les suivis que tu peux prendre en charge.</p></div>
-<div class="panel"><h3>Note un signal observable</h3><p>Relève un lancement, des sessions récurrentes, plusieurs offres actives ou une collaboration annoncée. Dans la fiche, note le lien et une question sur l’organisation. Le signal sert à orienter la conversation.</p></div>
-<div class="panel"><h3>Écris sur le canal le plus actif</h3><p>« Bonjour [Prénom], j’ai vu que vous relanciez [programme] en [mois]. Je suis OBM et j’aide les coachs à fluidifier les inscriptions et le suivi client. Comment gérez-vous ces deux étapes entre les sessions aujourd’hui ? »</p><p>Adapte le message à un détail réel. Prévois une relance après cinq à sept jours ouvrés si le premier message reste sans réponse. Clôture la fiche si la personne décline.</p></div>
-<div class="panel"><h3>Propose un premier périmètre simple</h3><p>En appel, identifie ce qui prend du temps. Si le besoin se confirme, propose par exemple de structurer le parcours d’inscription et d’accueil d’un programme. L’accompagnement plus large peut se définir ensuite.</p></div>
-</section>
 <p id="feedback" class="feedback" role="status"></p>
 </main>
 <dialog id="editor" aria-labelledby="editor-title">
