@@ -32,7 +32,6 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
 </section>
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
-<div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
@@ -40,9 +39,10 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div id="lead-list"></div>
 </section>
 <section id="suivi" hidden>
+<div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><label>Première relance après l’intro (jours calendaires)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Délai proposé pour les prochaines intros. La date reste modifiable par fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div class="row between list-tools"><label>Première relance après l’intro (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux intros sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
 <div class="storage">
 <h3>Importer ton tableau de contacts</h3>
@@ -54,8 +54,8 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <p id="opportunities-feedback" class="feedback" role="status"></p>
 <div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
 </section>
-<div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après visio</button></div>
 <section id="postvisio" hidden>
+<div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après visio</button></div>
 <div class="row between"><h2>Suivi commercial</h2><button id="post-due" aria-pressed="false">Rappels à traiter</button></div>
 <p class="muted section-gap">Retrouve les visios réalisées, les restitutions à envoyer et les suivis jusqu’à la signature.</p>
 <div id="post-list" class="section-gap"></div>
@@ -178,14 +178,22 @@ for (const index of stageOrder) {
 }
 function getStage(item) {
   const stage = storedStage(item);
-  return stage === introSentStage && item.followup && item.followup <= today() ? 3 : stage;
+  const reminder = prospectDeadline(item, stage);
+  return stage === introSentStage && reminder && reminder <= today() ? 3 : stage;
+}
+function prospectDeadline(item, stage = storedStage(item)) {
+  if (item.followup || stage !== introSentStage) return item.followup;
+  const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Message d’intro envoyé$/gm)].at(-1)?.[1];
+  const imported = item.notes.match(/^intro · fait · (.+)$/m)?.[1];
+  const sent = manual || (imported ? contactDate(imported) : '');
+  return sent ? firstFollowupDate(sent) : '';
 }
 function storedStage(item) {
   if (['Client','Clôturé'].includes(item.status)) return finishedStage;
+  if (['En échange','RDV prévu'].includes(item.status)) return discussionStage;
   if (Number.isInteger(item.stage) && stages[item.stage]) return item.stage;
   if (/^relance 2 · fait/m.test(item.notes)) return 5;
   if (/^relance · fait/m.test(item.notes)) return 4;
-  if (['En échange','RDV prévu'].includes(item.status)) return discussionStage;
   if (/^(intro|invitation) · fait/m.test(item.notes)) return introSentStage;
   if (/^connexion · fait/m.test(item.notes)) return 1;
   return item.status === 'Contacté' ? 3 : 0;
@@ -252,6 +260,7 @@ byId('intro-delay').addEventListener('change', event => {
   const input = event.currentTarget;
   if (input.value && input.reportValidity()) {
     try { localStorage.setItem('carnet-obm-intro-delay', input.value); } catch {}
+    render();
   }
 });
 try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
@@ -280,7 +289,8 @@ function today() {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
 function isDue(item) {
-  return item.followup && item.followup <= today() && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item));
+  const deadline = prospectDeadline(item);
+  return deadline && deadline <= today() && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item));
 }
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -356,8 +366,9 @@ function render() {
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
     if (item.action) card.append(element('p', 'Prochaine action — ' + item.action));
-    if (item.followup && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item))) {
-      const date = item.followup.split('-').reverse().join('/');
+    const deadline = prospectDeadline(item);
+    if (deadline && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item))) {
+      const date = displayDate(deadline);
       const line = element('p');
       line.append(element('span', 'Rappel le ' + date, isDue(item) ? 'tag urgent' : 'tag'));
       card.append(line);
@@ -384,7 +395,7 @@ function render() {
     if ([3,4,5,6,7,introSentStage].includes(stage)) {
       addStageAction(actions, item, 'A répondu', discussionStage, '', 'En échange');
     }
-    if (stage === introSentStage && !item.followup) {
+    if (stage === introSentStage && !deadline) {
       addStageAction(actions, item, 'Pas de réponse · Planifier la relance', introSentStage, firstFollowupDate());
     }
     card.append(actions);
@@ -479,13 +490,10 @@ function postButton(actions, item, label, eventName, date = '', status = item.st
   });
   actions.append(button);
 }
-function firstFollowupDate() {
+function firstFollowupDate(sent = today()) {
   const input = byId('intro-delay');
   const days = input.validity.valid && input.value ? Number(input.value) : 5;
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-    .map(part => String(part).padStart(2, '0')).join('-');
+  return businessDate(sent, days);
 }
 function addStageAction(actions, item, label, stage, date = '', status = item.status) {
   const button = element('button', label);
@@ -599,6 +607,7 @@ function openEditor(item, source = '') {
   byId('post-date').hidden = !afterMeeting;
   byId('prospecting-date').hidden = afterMeeting;
   if (afterMeeting) form.elements.postDate.value = postDeadline(item);
+  else if (item) form.elements.followup.value = prospectDeadline(item);
   if (item) form.elements.stage.value = String(storedStage(item));
   editor.showModal();
   form.elements.name.focus();
