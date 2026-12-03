@@ -26,12 +26,12 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <body>
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
-<section class="dashboard" aria-labelledby="dashboard-title">
+<section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
 <div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
 </section>
-<nav aria-label="Sections"><button data-view="suivi" aria-current="page">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
+<nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
@@ -39,7 +39,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="filters"><select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option></select></div>
 <div id="lead-list"></div>
 </section>
-<section id="suivi">
+<section id="suivi" hidden>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
 <div class="row between list-tools"><label>Première relance après l’intro (jours calendaires)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Délai proposé pour les prochaines intros. La date reste modifiable par fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
