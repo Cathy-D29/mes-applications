@@ -18,6 +18,8 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .lane>.panel{margin-top:10px;padding:12px}.lane-title{font-size:.95rem}.lane-empty{margin-top:10px;color:var(--muted)}
 #reminder{margin-bottom:16px;background:#F8E2E5;border-color:var(--pink)}.list-tools{margin-bottom:12px}
 @media(max-width:670px){.board{grid-auto-columns:minmax(245px,85%)}}
+.board-scroll{overflow-x:auto;overflow-y:hidden;margin-bottom:8px;scrollbar-color:#0E8388 #E3F3EF;scrollbar-width:auto}
+.board-scroll div{height:1px}.board-scroll::-webkit-scrollbar{height:14px}.board-scroll::-webkit-scrollbar-thumb{background:#0E8388;border-radius:10px}.board-scroll::-webkit-scrollbar-track{background:#E3F3EF;border-radius:10px}
 </style>
 </head>
 <body>
@@ -35,14 +37,18 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <section id="suivi" hidden>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
-<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
+<details class="panel section-gap" open><summary><strong>Indicateurs de prospection</strong></summary><div id="kpi" class="metrics"></div><p class="muted small">Une intro envoyée confirme que la connexion a été acceptée. Les compteurs se basent sur les actions enregistrées dans tes fiches.</p></details>
+<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
 <div class="row between list-tools"><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
-<div id="list"></div>
+<div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
 <div class="storage">
 <h3>Importer ton tableau de contacts</h3>
 <p class="muted small">Dans Google Sheets, ouvre l’onglet Contacts, puis Fichier → Télécharger → Valeurs séparées par des virgules (.csv). Sélectionne ensuite le fichier ici.</p>
 <div class="actions section-gap"><button id="import-contacts" class="primary">Importer le CSV Contacts</button><input id="contacts-file" type="file" accept=".csv,text/csv" hidden></div>
 <p id="contacts-feedback" class="feedback" role="status"></p>
+<p class="muted small">Pour récupérer les dates de visio, télécharge aussi le CSV de l’onglet Opportunités après avoir importé Contacts.</p>
+<div class="actions section-gap"><button id="import-opportunities">Importer le CSV Opportunités</button><input id="opportunities-file" type="file" accept=".csv,text/csv" hidden></div>
+<p id="opportunities-feedback" class="feedback" role="status"></p>
 <div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
 </section>
 <section id="local" hidden>
@@ -74,6 +80,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
 <label>Étape de prospection<select name="stage"></select></label>
 <label>Date du prochain rappel<input name="followup" type="date"></label>
+<label>Consigner une visio réalisée<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
 </div>
@@ -150,16 +157,15 @@ let boardMode = true;
 let reminderDay = '';
 for (const [index, stage] of stages.entries()) {
   form.elements.stage.add(new Option(stage, String(index)));
+  byId('filter-stage').add(new Option(stage, String(index)));
 }
 function getStage(item) {
   if (['Client','Clôturé'].includes(item.status)) return stages.length - 1;
   if (Number.isInteger(item.stage) && stages[item.stage]) return item.stage;
-  if (item.source === 'OBM Squad · Contacts') {
-    if (/^relance 2 · fait/m.test(item.notes)) return 5;
-    if (/^relance · fait/m.test(item.notes)) return 4;
-    if (/^(intro|invitation) · fait/m.test(item.notes)) return 3;
-    if (/^connexion · fait/m.test(item.notes)) return 2;
-  }
+  if (/^relance 2 · fait/m.test(item.notes)) return 5;
+  if (/^relance · fait/m.test(item.notes)) return 4;
+  if (/^(intro|invitation) · fait/m.test(item.notes)) return 3;
+  if (/^connexion · fait/m.test(item.notes)) return 1;
   return item.status === 'Contacté' ? 3 : 0;
 }
 function element(tag, value, className) {
@@ -191,7 +197,17 @@ function validated(data) {
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
     const record = Object.fromEntries(['id', ...fields].map(field => [field, item[field]]));
-    if (Number.isInteger(item.stage) && stages[item.stage]) record.stage = item.stage;
+    if (record.source === 'OBM Squad · Contacts') {
+      record.source = 'Import Contacts';
+      if (getStage({ ...item, stage: undefined }) === 1 && (!Number.isInteger(item.stage) || item.stage === 2)) {
+        record.stage = /Connexion acceptée/m.test(item.notes) ? 2 : 1;
+        if (record.stage === 1 && record.action === 'Envoyer le message d’introduction') {
+          record.action = 'Vérifier si la demande de connexion a été acceptée';
+          record.followup = '';
+        }
+      }
+    }
+    if (record.stage === undefined && Number.isInteger(item.stage) && stages[item.stage]) record.stage = item.stage;
     return record;
   });
 }
@@ -240,8 +256,11 @@ function render() {
   const query = normalize(byId('search').value.trim());
   const channel = byId('filter-channel').value;
   const status = byId('filter-status').value;
+  const stageFilter = byId('filter-stage').value;
+  renderKpi();
   const visible = prospects.filter(item => (!onlyDue || isDue(item))
     && (!channel || channel === item.channel) && (!status || status === item.status)
+    && (!stageFilter || getStage(item) === Number(stageFilter))
     && normalize(fields.map(field => item[field]).join(' ')).includes(query))
     .sort((a,b) => Number(Boolean(isDue(b))) - Number(Boolean(isDue(a)))
       || Number(b.priority === 'Haute') - Number(a.priority === 'Haute'));
@@ -281,6 +300,14 @@ function render() {
     edit.addEventListener('click', () => openEditor(item));
     if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
     actions.append(edit);
+    if (getStage(item) >= 3 && getStage(item) < 8 && !/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m.test(item.notes)) {
+      const invite = element('button', 'Invitation envoyée');
+      invite.addEventListener('click', () => {
+        openEditor(item);
+        form.elements.notes.value = [item.notes, today() + ' · Invitation envoyée'].filter(Boolean).join('\n');
+      });
+      actions.append(invite);
+    }
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
     if (item.action) card.append(element('p', 'Prochaine action — ' + item.action));
@@ -309,7 +336,37 @@ function render() {
     card.append(actions);
     (boardMode ? lanes[stage] : list).append(card);
   }
+  sizeTopScroll();
 }
+function renderKpi() {
+  const count = test => prospects.filter(item => test.test(item.notes)).length;
+  const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · Message d’intro envoyé)/m;
+  const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé))/m;
+  const requested = /^(connexion · fait|intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Demande de connexion envoyée|Connexion acceptée|Message d’intro envoyé))/m;
+  const metrics = [
+    [count(requested),'Demandes de connexion envoyées'],
+    [count(accepted),'Connexions acceptées confirmées'],
+    [count(intro),'Intros envoyées'],
+    [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
+    [count(/^Visio réalisée · /m),'Visios réalisées'],
+    [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
+  ];
+  byId('kpi').replaceChildren(...metrics.map(([value, label]) => {
+    const card = element('div', '', 'metric');
+    card.append(element('strong', String(value)), element('span', label));
+    return card;
+  }));
+}
+function sizeTopScroll() {
+  const board = byId('list');
+  const top = byId('board-scroll');
+  top.hidden = !board.classList.contains('board') || board.scrollWidth <= board.clientWidth;
+  byId('board-scroll-width').style.width = board.scrollWidth + 'px';
+  top.scrollLeft = board.scrollLeft;
+}
+byId('board-scroll').addEventListener('scroll', () => { byId('list').scrollLeft = byId('board-scroll').scrollLeft; });
+byId('list').addEventListener('scroll', () => { byId('board-scroll').scrollLeft = byId('list').scrollLeft; });
+window.addEventListener('resize', sizeTopScroll);
 function profileKey(value) {
   try {
     const url = new URL(value);
@@ -362,6 +419,7 @@ function show(view) {
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
+  if (view === 'suivi') sizeTopScroll();
 }
 function openEditor(item, source = '') {
   editing = item?.id ?? null;
@@ -380,7 +438,7 @@ function openEditor(item, source = '') {
 }
 for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => show(button.dataset.view));
 for (const button of document.querySelectorAll('[data-add]')) button.addEventListener('click', () => openEditor(null));
-for (const id of ['search','filter-channel','filter-status']) byId(id).addEventListener('input', render);
+for (const id of ['search','filter-channel','filter-status','filter-stage']) byId(id).addEventListener('input', render);
 byId('toggle-board').addEventListener('click', event => {
   boardMode = !boardMode;
   event.currentTarget.setAttribute('aria-pressed', String(boardMode));
@@ -388,7 +446,7 @@ byId('toggle-board').addEventListener('click', event => {
   render();
 });
 byId('open-reminders').addEventListener('click', () => {
-  byId('search').value = byId('filter-channel').value = byId('filter-status').value = '';
+  byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
   show('suivi');
   if (onlyDue) render();
   else byId('due').click();
@@ -409,6 +467,12 @@ for (const id of ['close','cancel']) byId(id).addEventListener('click', () => ed
 form.addEventListener('submit', event => {
   event.preventDefault();
   const values = Object.fromEntries(fields.map(field => [field, form.elements[field].value.trim()]));
+  const meeting = form.elements.heldMeeting.value;
+  if (meeting) {
+    const line = 'Visio réalisée · ' + meeting;
+    const history = values.notes.split('\n').filter(note => note && note !== line && note !== 'Visio prévue · ' + meeting);
+    values.notes = [...history, line].join('\n');
+  }
   const stage = Number(form.elements.stage.value);
   const item = {id: editing ?? crypto.randomUUID(), ...values, stage};
   try {
@@ -416,7 +480,7 @@ form.addEventListener('submit', event => {
     save(validated(next));
     show('suivi');
     if (!editing) {
-      byId('search').value = byId('filter-channel').value = byId('filter-status').value = '';
+      byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
       if (onlyDue) byId('due').click();
       else render();
     }
@@ -520,6 +584,7 @@ function contactsFromCsv(content) {
       label, action, date: value(label), done: ['true','vrai','oui'].includes(normalize(row[columns.indexOf(label) + 1] || ''))
     }));
     const next = steps.find(step => !step.done);
+    const waiting = steps[0]?.done && !steps.slice(1).some(step => step.done);
     const notes = [
       value('notes'),
       value('email') && 'E-mail · ' + value('email'),
@@ -528,10 +593,10 @@ function contactsFromCsv(content) {
       ...steps.map(step => step.label + ' · ' + (step.done ? 'fait' : 'à faire') + (step.date ? ' · ' + step.date : ''))
     ].filter(Boolean).join('\n');
     return [{
-      id: crypto.randomUUID(), name, niche: '', channel, profile, source: 'OBM Squad · Contacts',
+      id: crypto.randomUUID(), name, niche: '', channel, profile, source: 'Import Contacts',
       status: steps.slice(1).some(step => step.done) ? 'Contacté' : 'À contacter',
-      priority: 'Normale', followup: next ? contactDate(next.date) : '',
-      notes, action: next?.action ?? ''
+      priority: 'Normale', followup: next && !waiting ? contactDate(next.date) : '',
+      notes, action: waiting ? 'Vérifier si la demande de connexion a été acceptée' : (next?.action ?? '')
     }];
   });
 }
@@ -555,6 +620,43 @@ byId('contacts-file').addEventListener('change', async event => {
     message.textContent = contacts.length
       ? 'Contacts ajoutés : ' + additions.length + ' · Doublons ignorés : ' + (contacts.length - additions.length) + '.'
       : 'Aucun contact à importer dans le fichier.';
+  } catch (error) { message.textContent = 'Import impossible. ' + error.message; }
+});
+
+
+byId('import-opportunities').addEventListener('click', () => byId('opportunities-file').click());
+byId('opportunities-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const message = byId('opportunities-feedback');
+  try {
+    const rows = readCsv(await file.text());
+    const header = rows.findIndex(row => row.some(cell => normalize(cell) === 'ci date'));
+    if (header < 0) throw Error('Télécharge le CSV de l’onglet Opportunités.');
+    const columns = rows[header].map(normalize);
+    const entries = rows.slice(header + 1).map(row => {
+      const field = label => row[columns.indexOf(label)] || '';
+      return { name: normalize([field('prenom'),field('nom')].filter(Boolean).join(' ')), date: contactDate(field('ci date')) };
+    }).filter(entry => entry.name && entry.date);
+    const matching = entries.filter(entry => prospects.filter(item => normalize(item.name) === entry.name).length === 1);
+    const completed = matching.some(entry => entry.date <= today())
+      && confirm('Les visios datées d’aujourd’hui ou d’avant ont-elles toutes eu lieu ? OK pour les compter comme réalisées, Annuler pour garder uniquement leurs dates.');
+    let changed = 0;
+    const updated = prospects.map(item => {
+      const dates = [...new Set(matching.filter(entry => entry.name === normalize(item.name)).map(entry => entry.date))];
+      const additions = dates.map(date => (completed && date <= today() ? 'Visio réalisée · ' : 'Visio prévue · ') + date)
+        .filter(line => !item.notes.split('\n').some(note => note === line || note === line.replace(/^Visio prévue/, 'Visio réalisée')));
+      if (!additions.length) return item;
+      changed += 1;
+      const cleanNotes = item.notes.split('\n').filter(line => !additions.includes(line.replace(/^Visio prévue/, 'Visio réalisée')));
+      const canChangeStatus = !['Client','Clôturé'].includes(item.status);
+      const status = canChangeStatus && additions.some(line => line.startsWith('Visio réalisée')) ? 'En échange'
+        : canChangeStatus && dates.some(date => date >= today()) ? 'RDV prévu' : item.status;
+      return { ...item, status, notes: [...cleanNotes.filter(Boolean), ...additions].join('\n') };
+    });
+    if (changed) save(validated(updated));
+    message.textContent = 'Fiches mises à jour : ' + changed + ' · Lignes sans correspondance unique : ' + (entries.length - matching.length) + '.';
   } catch (error) { message.textContent = 'Import impossible. ' + error.message; }
 });
 
