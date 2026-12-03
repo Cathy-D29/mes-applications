@@ -5,23 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carnet de prospection OBM</title>
 <style>
-:root{color-scheme:light;--ink:#172e28;--green:#235b48;--muted:#54665e;--line:#dce4dc;--paper:#f5f6ef;--white:#fff;--soft:#e8f0e2}
+:root{color-scheme:light;--ink:#26243b;--green:#534492;--muted:#625e73;--line:#e4e0ef;--paper:#f8f6fc;--white:#fff;--soft:#eee9fb}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{background:#173c31;color:white}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}.brand{font-weight:750}.mark{display:inline-grid;place-items:center;background:#d6e7bf;color:#183a2c;border-radius:10px;width:36px;height:36px;margin-right:8px;font-size:12px}
+header{background:#2d2448;color:white}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}.brand{font-weight:750}.mark{display:inline-grid;place-items:center;background:#eee9fb;color:#2d2448;border-radius:10px;width:36px;height:36px;margin-right:8px;font-size:12px}
 .wrap{max-width:1120px;margin:auto;padding-inline:24px} main{padding-block:32px 64px}h1,h2,h3,p{margin:0}h1{font:clamp(2.5rem,6vw,4.7rem)/1 Georgia,serif;letter-spacing:-.05em;max-width:800px}h2{font:2rem/1.1 Georgia,serif}h3{font-size:1.04rem}.hero{padding:32px 0 28px}.hero p{margin-top:16px;color:var(--muted);max-width:650px}.hero button{margin-top:22px}
-nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid var(--line);margin-bottom:20px}button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--white);color:var(--ink);text-decoration:none}.primary{background:var(--green);color:white;border-color:var(--green)}nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-current="page"]{border-bottom-color:var(--green);color:var(--green)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #678c53;outline-offset:3px}
-.metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#24513d}.urgent{background:#fff1cf;color:#6b4615}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
-input,select,textarea{width:100%;font:inherit;border:1px solid #aebfb4;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#13251dc0}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid var(--line);margin-bottom:20px}button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--white);color:var(--ink);text-decoration:none}.primary{background:var(--green);color:white;border-color:var(--green)}nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-current="page"]{border-bottom-color:var(--green);color:var(--green)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #7662b9;outline-offset:3px}
+.metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#473a79}.urgent{background:#fff1cf;color:#6b4615}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.lead .actions{margin-top:14px}.lead .button{border-color:var(--line)}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
+input,select,textarea{width:100%;font:inherit;border:1px solid #c3bad5;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#211735b8}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.hero{padding-top:12px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
 <main class="wrap">
-<section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" data-add>＋ Ajouter un prospect</button></section>
-<nav aria-label="Sections"><button data-view="suivi" aria-current="page">Mes prospects</button><button data-view="sources">Où chercher</button><button data-view="methode">Comment prospecter</button></nav>
-<section id="suivi">
-<div class="row between"><h2>Mes prospects</h2><button id="due" aria-pressed="false">Relances à faire</button></div>
+<section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" id="discover">Voir les prospects repérés</button></section>
+<nav aria-label="Sections"><button data-view="decouverte" aria-current="page">Prospects repérés</button><button data-view="suivi">Mes prospects</button><button data-view="sources">Où chercher</button><button data-view="methode">Comment prospecter</button></nav>
+<section id="decouverte">
+<div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
+<p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
+<div class="filters"><select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option></select></div>
+<div id="lead-list"></div>
+</section>
+<section id="suivi" hidden>
+<div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
 <div id="list"></div>
@@ -64,6 +70,29 @@ const sources = [
   ['Meetup','Événements','Ouvre les groupes de développement personnel et regarde qui organise les ateliers récurrents.','https://www.meetup.com/fr-FR/topics/personal-development/fr/'],
   ['LinkedIn','Réseau social','Cherche dans les publications les lancements de programmes, ateliers et interventions en entreprise.','https://www.linkedin.com/feed/'],
   ['Instagram','Réseau social','Repère les offres dans les bios et publications épinglées, puis regarde les collaborations et annonces récentes.','https://www.instagram.com/']
+];
+const leads = [
+  {
+    name: 'Sabine Benitha · Plein Axe', niche: 'Gestion du stress',
+    profile: 'https://www.linkedin.com/in/sabine-benitha/',
+    offer: 'https://www.pleinaxe-coaching.fr/prestations-de-services/ateliers-et-formation',
+    signal: 'Formation sur la gestion du temps et du stress, avec inscription par mail ou téléphone et un suivi un mois après.',
+    question: 'Comment organisez-vous les inscriptions et le suivi à un mois pour vos formations ?'
+  },
+  {
+    name: 'Karine Bassetti', niche: 'Confiance en soi',
+    profile: 'https://fr.linkedin.com/in/karine-bassetti-042315129',
+    offer: 'https://www.karinebassetti-coach.fr/presentation-ateliers-confiance-en-soi',
+    signal: 'Parcours de sept ateliers de groupe avec un premier entretien avant inscription, puis une séance individuelle. La page affiche une session en octobre 2026.',
+    question: 'Prévoyez-vous une prochaine session de vos ateliers, et comment planifiez-vous les entretiens avant inscription ?'
+  },
+  {
+    name: 'Karine Passagne · Espace Udyana', niche: 'Gestion du stress',
+    profile: 'https://fr.linkedin.com/in/kpassagnecortesi',
+    offer: 'https://espace-udyana.com/lespace-udyana/non-classe/',
+    signal: 'Cycle Mon ami le stress, présenté comme trois séances collectives avec un tarif annoncé de 400 €.',
+    question: 'Pour vos cycles en petit groupe, comment suivez-vous les places disponibles et les confirmations ?'
+  }
 ];
 const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV prévu','Client','Clôturé'];
 const key = 'carnet-obm-v1';
@@ -139,6 +168,7 @@ function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
 function render() {
+  renderLeads();
   byId('total').textContent = prospects.length;
   byId('conversations').textContent = prospects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
   byId('due-count').textContent = prospects.filter(isDue).length;
@@ -188,6 +218,39 @@ function render() {
     list.append(card);
   }
 }
+function profileKey(value) {
+  try {
+    const url = new URL(value);
+    return url.hostname.endsWith('.linkedin.com')
+      ? url.pathname.toLowerCase().replace(/\/$/, '')
+      : (url.hostname + url.pathname).toLowerCase().replace(/\/$/, '');
+  } catch { return ''; }
+}
+function renderLeads() {
+  const list = byId('lead-list');
+  const niche = byId('lead-niche').value;
+  list.replaceChildren();
+  for (const lead of leads.filter(item => !niche || item.niche === niche)) {
+    const card = element('article', '', 'panel lead');
+    const actions = element('div', '', 'actions');
+    const exists = prospects.some(item => profileKey(item.profile) === profileKey(lead.profile));
+    const add = element('button', exists ? 'Déjà dans Mes prospects' : 'Ajouter à Mes prospects', 'primary');
+    add.disabled = exists;
+    add.addEventListener('click', () => {
+      openEditor(null, lead.offer);
+      for (const field of ['name','niche','profile']) form.elements[field].value = lead[field];
+      form.elements.notes.value = lead.signal;
+      form.elements.action.value = lead.question;
+      form.elements.status.value = 'À qualifier';
+    });
+    actions.append(link('Voir l’offre ↗', lead.offer), link('Voir le profil LinkedIn ↗', lead.profile), add);
+    card.append(element('h3', lead.name), element('span', lead.niche, 'tag section-gap'),
+      element('p', lead.signal), element('p', 'Question à poser · ' + lead.question, 'muted'), actions);
+    list.append(card);
+  }
+}
+byId('lead-niche').addEventListener('change', renderLeads);
+byId('discover').addEventListener('click', () => show('decouverte'));
 function show(view) {
   for (const button of document.querySelectorAll('[data-view]')) {
     const active = button.dataset.view === view;
