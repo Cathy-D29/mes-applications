@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnet de prospection OBM</title>
+<style>
+:root{color-scheme:light;--ink:#172e28;--green:#235b48;--muted:#54665e;--line:#dce4dc;--paper:#f5f6ef;--white:#fff;--soft:#e8f0e2}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:#173c31;color:white}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}.brand{font-weight:750}.mark{display:inline-grid;place-items:center;background:#d6e7bf;color:#183a2c;border-radius:10px;width:36px;height:36px;margin-right:8px;font-size:12px}
+.wrap{max-width:1120px;margin:auto;padding-inline:24px} main{padding-block:32px 64px}h1,h2,h3,p{margin:0}h1{font:clamp(2.5rem,6vw,4.7rem)/1 Georgia,serif;letter-spacing:-.05em;max-width:800px}h2{font:2rem/1.1 Georgia,serif}h3{font-size:1.04rem}.hero{padding:32px 0 28px}.hero p{margin-top:16px;color:var(--muted);max-width:650px}.hero button{margin-top:22px}
+nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid var(--line);margin-bottom:20px}button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--white);color:var(--ink);text-decoration:none}.primary{background:var(--green);color:white;border-color:var(--green)}nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-current="page"]{border-bottom-color:var(--green);color:var(--green)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #678c53;outline-offset:3px}
+.metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#24513d}.urgent{background:#fff1cf;color:#6b4615}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
+input,select,textarea{width:100%;font:inherit;border:1px solid #aebfb4;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#13251dc0}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.hero{padding-top:12px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><span class="mark">OBM</span>Carnet de prospection</div><a class="small" href="../" style="color:white">← Mes applications</a></div></header>
+<main class="wrap">
+<section class="hero"><h1>Trouver tes premiers clients OBM</h1><p>Repère les coachs qui développent leur activité, garde la trace de ce que tu as observé et organise tes prises de contact.</p><button class="primary" data-add>＋ Ajouter un prospect</button></section>
+<nav aria-label="Sections"><button data-view="suivi" aria-current="page">Mes prospects</button><button data-view="sources">Où chercher</button><button data-view="methode">Comment prospecter</button></nav>
+<section id="suivi">
+<div class="row between"><h2>Mes prospects</h2><button id="due" aria-pressed="false">Relances à faire</button></div>
+<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
+<div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select></div>
+<div id="list"></div>
+<div class="storage"><div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
+</section>
+<section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
+<section id="methode" hidden><h2>Comment prospecter</h2>
+<div class="panel section-gap"><h3>Choisis un profil précis</h3><p>Pour commencer, cible des coachs francophones en gestion du stress ou en confiance en soi qui vendent déjà un programme et animent des ateliers récurrents. Ces formats multiplient les inscriptions, les échéances et les suivis que tu peux prendre en charge.</p></div>
+<div class="panel"><h3>Note un signal observable</h3><p>Relève un lancement, des sessions récurrentes, plusieurs offres actives ou une collaboration annoncée. Dans la fiche, note le lien et une question sur l’organisation. Le signal sert à orienter la conversation.</p></div>
+<div class="panel"><h3>Écris sur le canal le plus actif</h3><p>« Bonjour [Prénom], j’ai vu que vous relanciez [programme] en [mois]. Je suis OBM et j’aide les coachs à fluidifier les inscriptions et le suivi client. Comment gérez-vous ces deux étapes entre les sessions aujourd’hui ? »</p><p>Adapte le message à un détail réel. Prévois une relance après cinq à sept jours ouvrés si le premier message reste sans réponse. Clôture la fiche si la personne décline.</p></div>
+<div class="panel"><h3>Propose un premier périmètre simple</h3><p>En appel, identifie ce qui prend du temps. Si le besoin se confirme, propose par exemple de structurer le parcours d’inscription et d’accueil d’un programme. L’accompagnement plus large peut se définir ensuite.</p></div>
+</section>
+<p id="feedback" class="feedback" role="status"></p>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+<form id="form">
+<div class="row between"><h2 id="editor-title">Ajouter un prospect</h2><button type="button" id="close" aria-label="Fermer">×</button></div>
+<div class="form-grid">
+<label>Nom ou activité<input name="name" required maxlength="160" placeholder="Nom du coach ou de son entreprise"></label>
+<label>Niche<input name="niche" maxlength="160" placeholder="Gestion du stress"></label>
+<label>Canal de contact<select name="channel"><option>LinkedIn</option><option>Instagram</option></select></label>
+<label>Statut<select name="status"></select></label>
+<label>Lien du profil<input name="profile" type="url" placeholder="https://…" maxlength="1000"></label>
+<label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
+<label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
+<label>Prochaine relance<input name="followup" type="date"></label>
+<label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
+<label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
+</div>
+<p class="feedback" id="form-feedback" role="alert"></p>
+<div class="row between"><button type="button" class="danger" id="delete" hidden>Supprimer</button><div class="actions"><button type="button" id="cancel">Annuler</button><button class="primary" type="submit">Enregistrer</button></div></div>
+</form>
+</dialog>
+<script>
+'use strict';
+const sources = [
+  ['ICF France','Annuaire','Repère des coachs adhérents et consulte leur spécialité avant de rechercher leur profil social.','https://www.coachingfederation.fr/trouver-coach/'],
+  ['EMCC France','Annuaire','Explore les profils de coachs professionnels, notamment pour le stress au travail et les transitions.','https://www.emccfrance.org/annuaire-coachs-france/'],
+  ['Resalib','Annuaire','Cherche « confiance en soi » pour repérer les profils de coaching et de bien-être, puis vérifie leurs offres.','https://www.resalib.fr/annuaire/praticiens-titulaires-certification-rncp?search=Confiance+en+soi'],
+  ['Meetup','Événements','Ouvre les groupes de développement personnel et regarde qui organise les ateliers récurrents.','https://www.meetup.com/fr-FR/topics/personal-development/fr/'],
+  ['LinkedIn','Réseau social','Cherche dans les publications les lancements de programmes, ateliers et interventions en entreprise.','https://www.linkedin.com/feed/'],
+  ['Instagram','Réseau social','Repère les offres dans les bios et publications épinglées, puis regarde les collaborations et annonces récentes.','https://www.instagram.com/']
+];
+const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV prévu','Client','Clôturé'];
+const key = 'carnet-obm-v1';
+const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','action'];
+const byId = id => document.getElementById(id);
+const form = byId('form');
+const editor = byId('editor');
+const feedback = byId('feedback');
+let prospects = [];
+let editing = null;
+let onlyDue = false;
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function link(label, url) {
+  const node = element('a', label);
+  node.href = url;
+  node.target = '_blank';
+  node.rel = 'noopener noreferrer';
+  return node;
+}
+function validUrl(value) {
+  try { return ['https:','http:'].includes(new URL(value).protocol); }
+  catch { return false; }
+}
+function validated(data) {
+  if (!Array.isArray(data)) throw Error('Format de sauvegarde invalide.');
+  const ids = new Set();
+  return data.map(item => {
+    if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
+      || fields.some(field => typeof item[field] !== 'string')
+      || !item.name.trim() || !statuses.includes(item.status)
+      || !['LinkedIn','Instagram'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
+      || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
+      || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
+    ids.add(item.id);
+    return Object.fromEntries(['id', ...fields].map(field => [field, item[field]]));
+  });
+}
+let storageReady = true;
+try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
+catch { storageReady = false; feedback.textContent = 'Impossible de lire la sauvegarde locale. Les modifications sont suspendues pour préserver les données.'; }
+function save(next) {
+  if (!storageReady) throw Error('Les modifications sont suspendues car les données locales sont illisibles.');
+  localStorage.setItem(key, JSON.stringify(next));
+  prospects = next;
+  render();
+}
+for (const status of statuses) {
+  byId('filter-status').add(new Option(status));
+  form.elements.status.add(new Option(status));
+}
+for (const [name, type, description, url] of sources) {
+  const card = element('article', '', 'card');
+  const action = element('div', '', 'row between');
+  const add = element('button', 'Ajouter une fiche');
+  add.addEventListener('click', () => openEditor(null, name));
+  action.append(link('Ouvrir ↗', url), add);
+  card.append(element('span', type, 'tag'), element('h3', name, 'section-gap'), element('p', description, 'muted'), action);
+  byId('source-cards').append(card);
+}
+function today() {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+function isDue(item) {
+  return item.followup && item.followup <= today() && !['Client','Clôturé'].includes(item.status);
+}
+function normalize(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+function render() {
+  byId('total').textContent = prospects.length;
+  byId('conversations').textContent = prospects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
+  byId('due-count').textContent = prospects.filter(isDue).length;
+  const query = normalize(byId('search').value.trim());
+  const channel = byId('filter-channel').value;
+  const status = byId('filter-status').value;
+  const visible = prospects.filter(item => (!onlyDue || isDue(item))
+    && (!channel || channel === item.channel) && (!status || status === item.status)
+    && normalize(fields.map(field => item[field]).join(' ')).includes(query))
+    .sort((a,b) => Number(Boolean(isDue(b))) - Number(Boolean(isDue(a)))
+      || Number(b.priority === 'Haute') - Number(a.priority === 'Haute'));
+  const list = byId('list');
+  list.replaceChildren();
+  if (!visible.length) {
+    const empty = element('div', '', 'panel empty');
+    empty.append(element('h3', prospects.length || onlyDue ? 'Aucune fiche pour ces filtres' : 'Ton carnet est prêt'));
+    if (!prospects.length && !onlyDue) {
+      const button = element('button', 'Explorer les sources');
+      button.addEventListener('click', () => show('sources'));
+      empty.append(element('p', 'Explore un annuaire ou un réseau, puis ajoute un profil qui t’intéresse.', 'muted'), button);
+    }
+    list.append(empty);
+  }
+  for (const item of visible) {
+    const card = element('article', '', 'panel prospect');
+    const heading = element('div', '', 'row between');
+    const tags = element('div', '', 'row');
+    tags.append(element('span', item.status, 'tag'));
+    if (item.priority === 'Haute') tags.append(element('span', 'Priorité haute', 'tag urgent'));
+    heading.append(element('h3', item.name), tags);
+    const actions = element('div', '', 'actions');
+    const edit = element('button', 'Modifier');
+    edit.setAttribute('aria-label', 'Modifier ' + item.name);
+    edit.addEventListener('click', () => openEditor(item));
+    if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
+    actions.append(edit);
+    card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
+    if (item.notes) card.append(element('p', item.notes, 'notes'));
+    if (item.action) card.append(element('p', 'Prochaine action — ' + item.action));
+    if (item.followup) {
+      const date = item.followup.split('-').reverse().join('/');
+      const line = element('p');
+      line.append(element('span', 'Relance le ' + date, isDue(item) ? 'tag urgent' : 'tag'));
+      card.append(line);
+    }
+    card.append(actions);
+    list.append(card);
+  }
+}
+function show(view) {
+  for (const button of document.querySelectorAll('[data-view]')) {
+    const active = button.dataset.view === view;
+    byId(button.dataset.view).hidden = !active;
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+}
+function openEditor(item, source = '') {
+  editing = item?.id ?? null;
+  form.reset();
+  byId('form-feedback').textContent = '';
+  byId('editor-title').textContent = editing ? 'Modifier le prospect' : 'Ajouter un prospect';
+  byId('delete').hidden = !editing;
+  if (item) for (const field of fields) form.elements[field].value = item[field];
+  else {
+    form.elements.source.value = source;
+    if (source === 'Instagram') form.elements.channel.value = source;
+  }
+  editor.showModal();
+  form.elements.name.focus();
+}
+for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => show(button.dataset.view));
+for (const button of document.querySelectorAll('[data-add]')) button.addEventListener('click', () => openEditor(null));
+for (const id of ['search','filter-channel','filter-status']) byId(id).addEventListener('input', render);
+byId('due').addEventListener('click', () => {
+  onlyDue = !onlyDue;
+  byId('due').setAttribute('aria-pressed', String(onlyDue));
+  byId('due').classList.toggle('primary', onlyDue);
+  render();
+});
+for (const id of ['close','cancel']) byId(id).addEventListener('click', () => editor.close());
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const values = Object.fromEntries(fields.map(field => [field, form.elements[field].value.trim()]));
+  const item = {id: editing ?? crypto.randomUUID(), ...values};
+  try {
+    const next = editing ? prospects.map(old => old.id === editing ? item : old) : [item, ...prospects];
+    save(validated(next));
+    show('suivi');
+    if (!editing) {
+      byId('search').value = byId('filter-channel').value = byId('filter-status').value = '';
+      if (onlyDue) byId('due').click();
+      else render();
+    }
+    editor.close();
+    feedback.textContent = 'Fiche enregistrée.';
+  } catch (error) { byId('form-feedback').textContent = error.message; }
+});
+byId('delete').addEventListener('click', () => {
+  if (!confirm('Supprimer cette fiche ?')) return;
+  try {
+    save(prospects.filter(item => item.id !== editing));
+    editor.close();
+    feedback.textContent = 'Fiche supprimée.';
+  } catch (error) { byId('form-feedback').textContent = error.message; }
+});
+byId('export').addEventListener('click', () => {
+  if (!storageReady) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify({version: 1, prospects}, null, 2)], {type:'application/json'}));
+  const download = element('a');
+  download.href = url;
+  download.download = 'prospection-obm-' + today() + '.json';
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  feedback.textContent = 'Sauvegarde exportée.';
+});
+byId('import').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data?.version !== 1) throw Error('Version de sauvegarde non reconnue.');
+    const known = new Set(prospects.map(item => item.id));
+    const incoming = validated(data.prospects).filter(item => !known.has(item.id));
+    if (incoming.length) save([...incoming, ...prospects]);
+    feedback.textContent = incoming.length ? 'Fiches ajoutées : ' + incoming.length : 'Aucune nouvelle fiche à importer.';
+  } catch (error) { feedback.textContent = 'Import impossible. ' + error.message; }
+});
+render();
+</script>
+</body>
+</html>
