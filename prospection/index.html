@@ -468,7 +468,7 @@ function render() {
     if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
     actions.append(edit);
     if ([3,4,5,6,7,introSentStage,discussionStage].includes(getStage(item)) && !/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m.test(item.notes)) {
-      const invite = element('button', 'Invitation envoyée');
+      const invite = element('button', 'Noter une invitation envoyée');
       invite.addEventListener('click', () => {
         openEditor(item);
         form.elements.notes.value = [item.notes, today() + ' · Invitation envoyée'].filter(Boolean).join('\n');
@@ -488,7 +488,6 @@ function render() {
     const stage = getStage(item);
     if (item.channel === 'LinkedIn' && stage === 0) card.append(element('p', 'Briskine : conn1 (réseau commun) ou conn2 (profil suggéré).', 'muted small'));
     if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion.', 'muted small'));
-    if (item.channel === 'LinkedIn' && stage === discussionStage) card.append(element('p', 'Briskine : invit1 pour proposer un échange.', 'muted small'));
     const completion = completionLabels[stage];
     if (completion) {
       const advance = element('button', completion, 'primary');
