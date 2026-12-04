@@ -32,8 +32,9 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <main class="wrap">
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
-<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En discussion ou RDV prévu</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
+<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects suivis</span></div><div class="metric"><strong id="completed-meetings">0</strong><span>Rendez-vous réalisés</span></div><div class="metric"><strong id="won-clients">0</strong><span>Clients gagnés</span></div></div>
 <div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
+<div class="panel"><h2>Taux de conversion</h2><div id="conversion-rates" class="metrics"></div></div>
 </section>
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte" hidden>
@@ -414,18 +415,15 @@ function render() {
   renderLeads();
   renderLeadCards(byId('local-lead-list'), localLeads);
   const activeProspects = prospects.filter(item => !meetingDate(item));
-  byId('total').textContent = activeProspects.length;
-  byId('conversations').textContent = activeProspects.filter(item => getStage(item) === discussionStage).length;
   reminderDay = today();
   const dueCount = activeProspects.filter(isDue).length;
-  byId('due-count').textContent = dueCount;
   byId('reminder').hidden = !dueCount;
   byId('reminder-label').textContent = dueCount === 1 ? '1 rappel à traiter' : dueCount + ' rappels à traiter';
   const query = normalize(byId('search').value.trim());
   const channel = byId('filter-channel').value;
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
-  renderKpi();
+  renderKpi(dueCount, activeProspects.filter(item => getStage(item) === discussionStage).length);
   renderPostMeeting();
   const visible = activeProspects.filter(item => (!onlyDue || isDue(item))
     && (!channel || channel === item.channel) && (!status || status === item.status)
@@ -652,26 +650,48 @@ function addStageAction(actions, item, label, stage, date = '', status = item.st
   });
   actions.append(button);
 }
-function renderKpi() {
+function renderKpi(dueCount, conversations) {
   const count = test => prospects.filter(item => test.test(item.notes)).length;
   const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · (?:Message d’intro envoyé|Remerciement de connexion envoyé))/m;
   const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
   const requested = /^(connexion · fait|intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Demande de connexion envoyée|Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
-  const metrics = [
-    [count(requested),'Demandes de connexion envoyées'],
-    [count(accepted),'Connexions acceptées confirmées'],
-    [count(intro),'Premiers messages envoyés'],
+  const requests = count(requested);
+  const connections = prospects.filter(item => accepted.test(item.notes));
+  const meetings = prospects.filter(item => meetingDate(item));
+  const clients = prospects.filter(item => item.status === 'Client').length;
+  byId('total').textContent = prospects.length;
+  byId('completed-meetings').textContent = meetings.length;
+  byId('won-clients').textContent = clients;
+  renderMetrics('kpi', [
+    [requests, 'Demandes de connexion envoyées'],
+    [connections.length, 'Connexions acceptées confirmées'],
+    [count(intro), 'Premiers messages envoyés'],
     [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
-    [count(/^Rendez-vous réalisé · /m),'Rendez-vous réalisés'],
-    [prospects.filter(item => item.status === 'Client').length,'Clients gagnés'],
+    [conversations, 'En discussion ou RDV prévu'],
+    [dueCount, 'Relances à faire'],
     [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
+  ]);
+  const format = new Intl.NumberFormat('fr-FR', {style:'percent', maximumFractionDigits:1});
+  const rate = (numerator, denominator, label, base) => [
+    denominator ? format.format(numerator / denominator) : '—',
+    label,
+    numerator + ' sur ' + denominator + ' ' + base
   ];
-  byId('kpi').replaceChildren(...metrics.map(([value, label]) => {
+  renderMetrics('conversion-rates', [
+    rate(connections.length, requests, 'Demandes acceptées', 'demandes envoyées'),
+    rate(connections.filter(item => meetingDate(item)).length, connections.length, 'Acceptations suivies d’un RDV réalisé', 'connexions acceptées'),
+    rate(meetings.filter(item => item.status === 'Client').length, meetings.length, 'RDV convertis en clients', 'fiches avec RDV réalisé')
+  ]);
+}
+function renderMetrics(id, metrics) {
+  byId(id).replaceChildren(...metrics.map(([value, label, detail]) => {
     const card = element('div', '', 'metric');
     card.append(element('strong', String(value)), element('span', label));
+    if (detail) card.append(element('p', detail, 'muted small'));
     return card;
   }));
 }
+
 const board = byId('list');
 const boardPosition = byId('board-position');
 
