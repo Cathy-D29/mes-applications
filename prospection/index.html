@@ -507,7 +507,11 @@ function render() {
       detail.append(element('strong', label), document.createTextNode(' — ' + item[field]));
       card.append(detail);
     }
-    if (item.action && !needsReview(item)) card.append(element('p', 'Prochaine action — ' + item.action));
+    if (item.action && !needsReview(item)) {
+      const action = element('p');
+      action.append(element('strong', 'Prochaine action'), document.createTextNode(' — ' + item.action));
+      card.append(action);
+    }
     const deadline = prospectDeadline(item);
     if (deadline && ![finishedStage, cancelledStage].includes(storedStage(item))) {
       const date = displayDate(deadline);
