@@ -13,13 +13,15 @@ nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:cent
 .metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #123E4009}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#185556}.urgent{background:var(--pink);color:#542331}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.lead .actions{margin-top:14px}.lead .button{border-color:var(--line)}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
 input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#123E40B8}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,31%);gap:12px;overflow-x:auto;padding:2px 2px 14px;scroll-snap-type:x proximity}
-.lane{min-width:0;background:#E3F3EF;border:1px solid var(--line);border-radius:14px;padding:12px;scroll-snap-align:start}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,31%);gap:12px;overflow-x:auto;padding:2px 2px 14px}
+.lane{min-width:0;background:#E3F3EF;border:1px solid var(--line);border-radius:14px;padding:12px}
 .lane>.panel{margin-top:10px;padding:12px}.lane-title{font-size:.95rem}.lane-empty{margin-top:10px;color:var(--muted)}
 #reminder{margin-bottom:16px;background:#F8E2E5;border-color:var(--pink)}.list-tools{margin-bottom:12px}
 @media(max-width:670px){.board{grid-auto-columns:minmax(245px,85%)}}
-.board-scroll{overflow-x:auto;overflow-y:hidden;margin-bottom:8px;scrollbar-color:#0E8388 #E3F3EF;scrollbar-width:auto}
-.board-scroll div{height:1px}.board-scroll::-webkit-scrollbar{height:14px}.board-scroll::-webkit-scrollbar-thumb{background:#0E8388;border-radius:10px}.board-scroll::-webkit-scrollbar-track{background:#E3F3EF;border-radius:10px}
+.board-scroll{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.board-scroll button{min-width:44px;min-height:44px;padding:4px;font-size:1.25rem}
+.board-scroll button:disabled{opacity:.45;cursor:default}
+.board-scroll input{flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--brand);touch-action:pan-y}
 .dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
 .sync-footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
 .sync-footer button{padding:6px 10px}.sync-footer .feedback{min-height:0;margin:6px 0 0}.sync-footer .feedback:empty{margin:0}
@@ -44,8 +46,12 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><label>Première relance après l’intro (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux intros sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Fais défiler les colonnes pour voir les étapes suivantes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
-<div id="board-scroll" class="board-scroll" tabindex="0" aria-label="Défilement horizontal du tableau" hidden><div id="board-scroll-width"></div></div><div id="list"></div>
+<div class="row between list-tools"><label>Première relance après l’intro (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux intros sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Utilise les flèches ou le curseur pour parcourir les colonnes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div id="board-scroll" class="board-scroll" role="group" aria-label="Navigation dans le tableau" hidden>
+<button type="button" id="board-prev" aria-label="Colonne précédente" aria-controls="list">‹</button>
+<input id="board-position" type="range" min="0" max="0" value="0" aria-label="Position dans les colonnes" aria-controls="list">
+<button type="button" id="board-next" aria-label="Colonne suivante" aria-controls="list">›</button>
+</div><div id="list"></div>
 <div class="storage">
 <h3>Importer ton tableau de contacts</h3>
 <p class="muted small">Dans Google Sheets, ouvre l’onglet Contacts, puis Fichier → Télécharger → Valeurs séparées par des virgules (.csv). Sélectionne ensuite le fichier ici.</p>
@@ -628,15 +634,31 @@ function renderKpi() {
     return card;
   }));
 }
-function sizeTopScroll() {
-  const board = byId('list');
-  const top = byId('board-scroll');
-  top.hidden = !board.classList.contains('board') || board.scrollWidth <= board.clientWidth;
-  byId('board-scroll-width').style.width = board.scrollWidth + 'px';
-  top.scrollLeft = board.scrollLeft;
+const board = byId('list');
+const boardPosition = byId('board-position');
+
+function updateTopScroll() {
+  const max = Math.max(0, board.scrollWidth - board.clientWidth);
+  boardPosition.max = String(max);
+  boardPosition.value = String(Math.round(board.scrollLeft));
+  byId('board-prev').disabled = board.scrollLeft < 1;
+  byId('board-next').disabled = max - board.scrollLeft < 1;
 }
-byId('board-scroll').addEventListener('scroll', () => { byId('list').scrollLeft = byId('board-scroll').scrollLeft; });
-byId('list').addEventListener('scroll', () => { byId('board-scroll').scrollLeft = byId('list').scrollLeft; });
+
+function sizeTopScroll() {
+  byId('board-scroll').hidden = !board.classList.contains('board') || board.scrollWidth <= board.clientWidth;
+  updateTopScroll();
+}
+
+function moveBoard(direction) {
+  const [first, second] = board.children;
+  if (second) board.scrollLeft += direction * (second.offsetLeft - first.offsetLeft);
+}
+
+byId('board-prev').addEventListener('click', () => moveBoard(-1));
+byId('board-next').addEventListener('click', () => moveBoard(1));
+boardPosition.addEventListener('input', () => { board.scrollLeft = boardPosition.valueAsNumber; });
+board.addEventListener('scroll', updateTopScroll);
 window.addEventListener('resize', sizeTopScroll);
 function profileKey(value) {
   try {
