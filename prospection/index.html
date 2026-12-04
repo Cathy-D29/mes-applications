@@ -57,15 +57,15 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <p class="muted small">Dans Google Sheets, ouvre l’onglet Contacts, puis Fichier → Télécharger → Valeurs séparées par des virgules (.csv). Sélectionne ensuite le fichier ici.</p>
 <div class="actions section-gap"><button id="import-contacts" class="primary">Importer le CSV Contacts</button><input id="contacts-file" type="file" accept=".csv,text/csv" hidden></div>
 <p id="contacts-feedback" class="feedback" role="status"></p>
-<p class="muted small">Pour récupérer les dates de visio, télécharge aussi le CSV de l’onglet Opportunités après avoir importé Contacts.</p>
+<p class="muted small">Pour récupérer les dates de rendez-vous, télécharge aussi le CSV de l’onglet Opportunités après avoir importé Contacts.</p>
 <div class="actions section-gap"><button id="import-opportunities">Importer le CSV Opportunités</button><input id="opportunities-file" type="file" accept=".csv,text/csv" hidden></div>
 <p id="opportunities-feedback" class="feedback" role="status"></p>
 <div class="actions"><button id="export">Exporter la sauvegarde</button><button id="import">Importer une sauvegarde</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="muted small section-gap">Les fiches sont enregistrées dans ce navigateur. La sauvegarde JSON permet de les transférer vers un autre navigateur.</p></div>
 </section>
 <section id="postvisio" hidden>
-<div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après visio</button></div>
+<div id="post-reminder" class="panel row between" hidden><strong id="post-reminder-label" aria-live="polite"></strong><button id="open-post-reminders">Voir les rappels après rendez-vous</button></div>
 <div class="row between"><h2>Suivi commercial</h2><button id="post-due" aria-pressed="false">Rappels à traiter</button></div>
-<p class="muted section-gap">Retrouve les visios réalisées, les restitutions à envoyer et les suivis jusqu’à la signature.</p>
+<p class="muted section-gap">Retrouve les rendez-vous réalisés, les restitutions à envoyer et les suivis jusqu’à la signature.</p>
 <div id="post-list" class="section-gap"></div>
 </section>
 <section id="local" hidden>
@@ -106,8 +106,8 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Étape de prospection<select name="stage"></select></label>
 <label id="event-date-field" hidden><span id="event-date-label">Date de l’action</span><input name="eventDate" type="date"></label>
 <label id="prospecting-date">Date du prochain rappel<input name="followup" type="date"></label>
-<label id="post-date" hidden>Date du rappel après visio<input name="postDate" type="date"></label>
-<label>Consigner une visio réalisée<input name="heldMeeting" type="date"></label>
+<label id="post-date" hidden>Date du rappel après rendez-vous<input name="postDate" type="date"></label>
+<label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
 </div>
@@ -271,6 +271,9 @@ function validated(data) {
         record.followup = '';
       }
     }
+    record.notes = record.notes
+      .replace(/^Visio réalisée(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous réalisé')
+      .replace(/^Visio prévue(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous prévu');
     record.postDate = typeof item.postDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.postDate) ? item.postDate : '';
     return record;
   });
@@ -529,19 +532,19 @@ function renderPostMeeting() {
   const contacts = prospects.filter(item => meetingDate(item));
   const dueCount = contacts.filter(postIsDue).length;
   byId('post-reminder').hidden = !dueCount;
-  byId('post-reminder-label').textContent = dueCount + (dueCount === 1 ? ' rappel après visio à traiter' : ' rappels après visio à traiter');
+  byId('post-reminder-label').textContent = dueCount + (dueCount === 1 ? ' rappel après rendez-vous à traiter' : ' rappels après rendez-vous à traiter');
   const list = byId('post-list');
   list.replaceChildren();
   const visible = contacts.filter(item => !onlyPostDue || postIsDue(item))
     .sort((a,b) => Number(postIsDue(b)) - Number(postIsDue(a)) || meetingDate(b).localeCompare(meetingDate(a)));
-  if (!visible.length) list.append(element('p', onlyPostDue ? 'Aucun rappel à traiter.' : 'Les fiches apparaissent ici dès que tu consignes une visio réalisée.', 'panel muted'));
+  if (!visible.length) list.append(element('p', onlyPostDue ? 'Aucun rappel à traiter.' : 'Les fiches apparaissent ici dès que tu consignes un rendez-vous réalisé.', 'panel muted'));
   for (const item of visible) {
     const card = element('article', '', 'panel prospect');
     const heading = element('div', '', 'row between');
     const phase = postPhase(item);
     const date = postDeadline(item);
     heading.append(element('h3', item.name), element('span', phase, 'tag'));
-    card.append(heading, element('p', 'Visio du ' + displayDate(meetingDate(item)), 'muted'));
+    card.append(heading, element('p', 'Rendez-vous du ' + displayDate(meetingDate(item)), 'muted'));
     if (date) {
       const label = phase === 'Restitution à envoyer' ? 'Restitution le ' : 'Rappel le ';
       card.append(element('p', label + displayDate(date), postIsDue(item) ? 'tag urgent section-gap' : 'tag section-gap'));
@@ -566,20 +569,20 @@ function renderPostMeeting() {
   }
 }
 function meetingDate(item) {
-  return [...item.notes.matchAll(/^Visio réalisée · (\d{4}-\d{2}-\d{2})$/gm)]
+  return [...item.notes.matchAll(/^Rendez-vous réalisé · (\d{4}-\d{2}-\d{2})$/gm)]
     .map(match => match[1]).sort().at(-1) || '';
 }
 function postPhase(item) {
   if (item.status === 'Client') return 'Client';
   if (item.status === 'Clôturé') return 'Suivi clôturé';
-  if (/ · Réponse après restitution$/m.test(item.notes)) return 'Discussion après visio';
+  if (/ · Réponse après restitution$/m.test(item.notes)) return 'Discussion après rendez-vous';
   if (/ · Relance après restitution envoyée$/m.test(item.notes)) return 'Relancée après restitution';
   if (/ · Restitution envoyée$/m.test(item.notes)) return 'En attente après restitution';
   return 'Restitution à envoyer';
 }
 function postDeadline(item) {
   const phase = postPhase(item);
-  if (['Client','Suivi clôturé','Discussion après visio'].includes(phase)) return '';
+  if (['Client','Suivi clôturé','Discussion après rendez-vous'].includes(phase)) return '';
   return item.postDate || (phase === 'Restitution à envoyer' ? businessDate(meetingDate(item), 1) : '');
 }
 function postIsDue(item) {
@@ -659,7 +662,7 @@ function renderKpi() {
     [count(accepted),'Connexions acceptées confirmées'],
     [count(intro),'Premiers messages envoyés'],
     [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
-    [count(/^Visio réalisée · /m),'Visios réalisées'],
+    [count(/^Rendez-vous réalisé · /m),'Rendez-vous réalisés'],
     [prospects.filter(item => item.status === 'Client').length,'Clients gagnés'],
     [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
   ];
@@ -819,8 +822,8 @@ form.addEventListener('submit', async event => {
   }
   const meeting = form.elements.heldMeeting.value;
   if (meeting) {
-    const line = 'Visio réalisée · ' + meeting;
-    const history = values.notes.split('\n').filter(note => note && note !== line && note !== 'Visio prévue · ' + meeting);
+    const line = 'Rendez-vous réalisé · ' + meeting;
+    const history = values.notes.split('\n').filter(note => note && note !== line && note !== 'Rendez-vous prévu · ' + meeting);
     values.notes = [...history, line].join('\n');
   }
   const stage = Number(form.elements.stage.value);
@@ -994,17 +997,17 @@ byId('opportunities-file').addEventListener('change', async event => {
     }).filter(entry => entry.name && entry.date);
     const matching = entries.filter(entry => prospects.filter(item => normalize(item.name) === entry.name).length === 1);
     const completed = matching.some(entry => entry.date <= today())
-      && confirm('Les visios datées d’aujourd’hui ou d’avant ont-elles toutes eu lieu ? OK pour les compter comme réalisées, Annuler pour garder uniquement leurs dates.');
+      && confirm('Les rendez-vous datés d’aujourd’hui ou d’avant ont-elles toutes eu lieu ? OK pour les compter comme réalisés, Annuler pour garder uniquement leurs dates.');
     let changed = 0;
     const updated = prospects.map(item => {
       const dates = [...new Set(matching.filter(entry => entry.name === normalize(item.name)).map(entry => entry.date))];
-      const additions = dates.map(date => (completed && date <= today() ? 'Visio réalisée · ' : 'Visio prévue · ') + date)
-        .filter(line => !item.notes.split('\n').some(note => note === line || note === line.replace(/^Visio prévue/, 'Visio réalisée')));
+      const additions = dates.map(date => (completed && date <= today() ? 'Rendez-vous réalisé · ' : 'Rendez-vous prévu · ') + date)
+        .filter(line => !item.notes.split('\n').some(note => note === line || note === line.replace(/^Rendez-vous prévu/, 'Rendez-vous réalisé')));
       if (!additions.length) return item;
       changed += 1;
-      const cleanNotes = item.notes.split('\n').filter(line => !additions.includes(line.replace(/^Visio prévue/, 'Visio réalisée')));
+      const cleanNotes = item.notes.split('\n').filter(line => !additions.includes(line.replace(/^Rendez-vous prévu/, 'Rendez-vous réalisé')));
       const canChangeStatus = !['Client','Clôturé'].includes(item.status);
-      const status = canChangeStatus && additions.some(line => line.startsWith('Visio réalisée')) ? 'En échange'
+      const status = canChangeStatus && additions.some(line => line.startsWith('Rendez-vous réalisé')) ? 'En échange'
         : canChangeStatus && dates.some(date => date >= today()) ? 'RDV prévu' : item.status;
       return { ...item, status, stage: status === 'En échange' ? discussionStage : item.stage, notes: [...cleanNotes.filter(Boolean), ...additions].join('\n') };
     });
