@@ -110,6 +110,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label id="post-date" hidden>Date du rappel après rendez-vous<input name="postDate" type="date"></label>
 <label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
+<label class="wide">Dernier échange<textarea name="lastExchange" rows="3" placeholder="Résumé de votre dernière conversation"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
 </div>
 <p class="feedback" id="form-feedback" role="alert"></p>
@@ -185,7 +186,7 @@ const completionLabels = [
 ];
 const invitationLog = /^(?:invitation · fait(?: · .*)?|\d{4}-\d{2}-\d{2} · Invitation (?:à échanger )?envoyée)$/m;
 const key = 'carnet-obm-v1';
-const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','action'];
+const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','lastExchange','action'];
 const byId = id => document.getElementById(id);
 const form = byId('form');
 const editor = byId('editor');
@@ -276,13 +277,13 @@ function validated(data) {
   const ids = new Set();
   return data.map(item => {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
-      || fields.some(field => typeof item[field] !== 'string')
+      || fields.some(field => !(field === 'lastExchange' && item[field] === undefined) && typeof item[field] !== 'string')
       || !item.name.trim() || !statuses.includes(item.status)
       || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
       || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
-    const record = Object.fromEntries(['id', ...fields].map(field => [field, item[field]]));
+    const record = Object.fromEntries(['id', ...fields].map(field => [field, item[field] ?? '']));
     if (record.source === 'OBM Squad · Contacts') {
       record.source = 'Import Contacts';
       if (getStage({ ...item, stage: undefined }) === 1 && (!Number.isInteger(item.stage) || item.stage === 2)) {
@@ -497,6 +498,11 @@ function render() {
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
     if (needsReview(item)) card.append(element('p', 'À réexaminer · aucune invitation consignée', 'tag urgent section-gap'));
+    if (item.lastExchange.trim()) {
+      const exchange = element('p', '', 'notes');
+      exchange.append(element('strong', 'Dernier échange'), document.createTextNode(' — ' + item.lastExchange));
+      card.append(exchange);
+    }
     if (item.action && !needsReview(item)) card.append(element('p', 'Prochaine action — ' + item.action));
     const deadline = prospectDeadline(item);
     if (deadline && ![finishedStage, cancelledStage].includes(storedStage(item))) {
