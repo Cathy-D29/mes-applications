@@ -412,7 +412,7 @@ function render() {
   renderLeadCards(byId('local-lead-list'), localLeads);
   const activeProspects = prospects.filter(item => !meetingDate(item));
   byId('total').textContent = activeProspects.length;
-  byId('conversations').textContent = activeProspects.filter(item => ['En échange','RDV prévu'].includes(item.status)).length;
+  byId('conversations').textContent = activeProspects.filter(item => getStage(item) === discussionStage).length;
   reminderDay = today();
   const dueCount = activeProspects.filter(isDue).length;
   byId('due-count').textContent = dueCount;
