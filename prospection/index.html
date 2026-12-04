@@ -46,7 +46,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
 <div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><label>Première relance après l’intro (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux intros sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Utilise les flèches ou le curseur pour parcourir les colonnes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div class="row between list-tools"><label>Première relance après le remerciement (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux premiers messages sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Utilise les flèches ou le curseur pour parcourir les colonnes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" role="group" aria-label="Navigation dans le tableau" hidden>
 <button type="button" id="board-prev" aria-label="Colonne précédente" aria-controls="list">‹</button>
 <input id="board-position" type="range" min="0" max="0" value="0" aria-label="Position dans les colonnes" aria-controls="list">
@@ -163,9 +163,9 @@ const localLeads = [
 ];
 const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV prévu','Client','Clôturé'];
 const stages = [
-  'Connexion à envoyer', 'Connexion en attente', 'Intro à envoyer',
+  'Connexion à envoyer', 'Connexion en attente', 'Remerciement de connexion à envoyer',
   'Relance 1', 'Relance 2', 'Relance 3', 'Relance 4', 'Relance 5', 'Suivi terminé',
-  'Intro envoyée · En attente de réponse', 'Discussion', 'Demande annulée'
+  'Remerciement envoyé · En attente de réponse', 'Discussion', 'Demande annulée'
 ];
 const finishedStage = 8;
 const introSentStage = 9;
@@ -173,7 +173,7 @@ const discussionStage = 10;
 const cancelledStage = 11;
 const stageOrder = [0,1,2,introSentStage,discussionStage,3,4,5,6,7,finishedStage,cancelledStage];
 const completionLabels = [
-  'Demande de connexion envoyée', 'Connexion acceptée', 'Message d’intro envoyé',
+  'Demande de connexion envoyée', 'Connexion acceptée', 'Remerciement de connexion envoyé',
   'Relance 1 envoyée', 'Relance 2 envoyée', 'Relance 3 envoyée',
   'Relance 4 envoyée', 'Relance 5 envoyée'
 ];
@@ -207,7 +207,7 @@ function prospectDeadline(item, stage = storedStage(item)) {
     return accepted ? nextProspectingDate(1, accepted) : '';
   }
   if (stage !== introSentStage) return '';
-  const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Message d’intro envoyé$/gm)].at(-1)?.[1];
+  const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · (?:Message d’intro envoyé|Remerciement de connexion envoyé)$/gm)].at(-1)?.[1];
   const imported = item.notes.match(/^intro · fait · (.+)$/m)?.[1];
   const sent = manual || (imported ? contactDate(imported) : '');
   return sent ? firstFollowupDate(sent) : '';
@@ -264,7 +264,7 @@ function validated(data) {
     if (record.stage === undefined && Number.isInteger(item.stage) && stages[item.stage]) record.stage = item.stage;
     const inferred = storedStage({ ...record, stage: undefined });
     if ([undefined, 3].includes(record.stage) && (inferred === introSentStage
-      || (record.stage === 3 && / · Message d’intro envoyé$/m.test(record.notes)))) {
+      || (record.stage === 3 && / · (?:Message d’intro envoyé|Remerciement de connexion envoyé)$/m.test(record.notes)))) {
       record.stage = introSentStage;
       if (/^(Envoyer l’invitation|Faire la première relance)$/.test(record.action)) {
         record.action = '';
@@ -487,7 +487,7 @@ function render() {
     }
     const stage = getStage(item);
     if (item.channel === 'LinkedIn' && stage === 0) card.append(element('p', 'Briskine : conn1 (réseau commun) ou conn2 (profil suggéré).', 'muted small'));
-    if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion ou intro4.', 'muted small'));
+    if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion.', 'muted small'));
     if (item.channel === 'LinkedIn' && stage === discussionStage) card.append(element('p', 'Briskine : invit1 pour proposer un échange.', 'muted small'));
     const completion = completionLabels[stage];
     if (completion) {
@@ -652,13 +652,13 @@ function addStageAction(actions, item, label, stage, date = '', status = item.st
 }
 function renderKpi() {
   const count = test => prospects.filter(item => test.test(item.notes)).length;
-  const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · Message d’intro envoyé)/m;
-  const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé))/m;
-  const requested = /^(connexion · fait|intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Demande de connexion envoyée|Connexion acceptée|Message d’intro envoyé))/m;
+  const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · (?:Message d’intro envoyé|Remerciement de connexion envoyé))/m;
+  const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
+  const requested = /^(connexion · fait|intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Demande de connexion envoyée|Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
   const metrics = [
     [count(requested),'Demandes de connexion envoyées'],
     [count(accepted),'Connexions acceptées confirmées'],
-    [count(intro),'Intros envoyées'],
+    [count(intro),'Premiers messages envoyés'],
     [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
     [count(/^Visio réalisée · /m),'Visios réalisées'],
     [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
