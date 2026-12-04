@@ -110,6 +110,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label id="post-date" hidden>Date du rappel après rendez-vous<input name="postDate" type="date"></label>
 <label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
+<label class="wide">Infos à retenir<textarea name="keyInfo" rows="3" placeholder="Tutoiement, fonction, réseau, région ou intérêts communs…"></textarea></label>
 <label class="wide">Dernier échange<textarea name="lastExchange" rows="3" placeholder="Résumé de votre dernière conversation"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
 </div>
@@ -186,7 +187,8 @@ const completionLabels = [
 ];
 const invitationLog = /^(?:invitation · fait(?: · .*)?|\d{4}-\d{2}-\d{2} · Invitation (?:à échanger )?envoyée)$/m;
 const key = 'carnet-obm-v1';
-const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','lastExchange','action'];
+const optionalInfoFields = [['keyInfo','Infos à retenir'], ['lastExchange','Dernier échange']];
+const fields = ['name','niche','channel','status','profile','source','priority','followup','notes', ...optionalInfoFields.map(([field]) => field), 'action'];
 const byId = id => document.getElementById(id);
 const form = byId('form');
 const editor = byId('editor');
@@ -277,7 +279,8 @@ function validated(data) {
   const ids = new Set();
   return data.map(item => {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
-      || fields.some(field => !(field === 'lastExchange' && item[field] === undefined) && typeof item[field] !== 'string')
+      || fields.some(field => typeof item[field] !== 'string'
+        && !(item[field] === undefined && optionalInfoFields.some(([optional]) => optional === field)))
       || !item.name.trim() || !statuses.includes(item.status)
       || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
       || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
@@ -498,10 +501,11 @@ function render() {
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
     if (needsReview(item)) card.append(element('p', 'À réexaminer · aucune invitation consignée', 'tag urgent section-gap'));
-    if (item.lastExchange.trim()) {
-      const exchange = element('p', '', 'notes');
-      exchange.append(element('strong', 'Dernier échange'), document.createTextNode(' — ' + item.lastExchange));
-      card.append(exchange);
+    for (const [field, label] of optionalInfoFields) {
+      if (!item[field].trim()) continue;
+      const detail = element('p', '', 'notes');
+      detail.append(element('strong', label), document.createTextNode(' — ' + item[field]));
+      card.append(detail);
     }
     if (item.action && !needsReview(item)) card.append(element('p', 'Prochaine action — ' + item.action));
     const deadline = prospectDeadline(item);
