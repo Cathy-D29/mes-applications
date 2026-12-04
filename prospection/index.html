@@ -32,7 +32,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <main class="wrap">
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
-<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En échange ou en RDV</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
+<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects</span></div><div class="metric"><strong id="conversations">0</strong><span>En discussion ou RDV prévu</span></div><div class="metric"><strong id="due-count">0</strong><span>Relances à faire</span></div></div>
 <div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
 </section>
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
@@ -660,6 +660,7 @@ function renderKpi() {
     [count(intro),'Premiers messages envoyés'],
     [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
     [count(/^Visio réalisée · /m),'Visios réalisées'],
+    [prospects.filter(item => item.status === 'Client').length,'Clients gagnés'],
     [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
   ];
   byId('kpi').replaceChildren(...metrics.map(([value, label]) => {
