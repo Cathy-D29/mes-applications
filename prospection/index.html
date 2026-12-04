@@ -104,6 +104,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
 <label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
 <label>Étape de prospection<select name="stage"></select></label>
+<label id="event-date-field" hidden><span id="event-date-label">Date de l’action</span><input name="eventDate" type="date"></label>
 <label id="prospecting-date">Date du prochain rappel<input name="followup" type="date"></label>
 <label id="post-date" hidden>Date du rappel après visio<input name="postDate" type="date"></label>
 <label>Consigner une visio réalisée<input name="heldMeeting" type="date"></label>
@@ -185,6 +186,7 @@ const feedback = byId('feedback');
 let prospects = [];
 let editing = null;
 let editingSnapshot = null;
+let recordedStep = null;
 let onlyDue = false;
 let boardMode = true;
 let onlyPostDue = false;
@@ -199,7 +201,12 @@ function getStage(item) {
   return stage === introSentStage && reminder && reminder <= today() ? 3 : stage;
 }
 function prospectDeadline(item, stage = storedStage(item)) {
-  if (item.followup || stage !== introSentStage) return item.followup;
+  if (item.followup) return item.followup;
+  if (stage === 2) {
+    const accepted = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Connexion acceptée$/gm)].at(-1)?.[1];
+    return accepted ? nextProspectingDate(1, accepted) : '';
+  }
+  if (stage !== introSentStage) return '';
   const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Message d’intro envoyé$/gm)].at(-1)?.[1];
   const imported = item.notes.match(/^intro · fait · (.+)$/m)?.[1];
   const sent = manual || (imported ? contactDate(imported) : '');
@@ -479,6 +486,9 @@ function render() {
       card.append(line);
     }
     const stage = getStage(item);
+    if (item.channel === 'LinkedIn' && stage === 0) card.append(element('p', 'Briskine : conn1 (réseau commun) ou conn2 (profil suggéré).', 'muted small'));
+    if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion ou intro4.', 'muted small'));
+    if (item.channel === 'LinkedIn' && stage === discussionStage) card.append(element('p', 'Briskine : invit1 pour proposer un échange.', 'muted small'));
     const completion = completionLabels[stage];
     if (completion) {
       const advance = element('button', completion, 'primary');
@@ -486,11 +496,17 @@ function render() {
         openEditor(item);
         byId('editor-title').textContent = completion;
         form.elements.stage.value = String(stage === 2 ? introSentStage : stage + 1);
-        form.elements.followup.value = stage === 2 ? firstFollowupDate() : '';
+        recordedStep = stage;
+        const eventDate = form.elements.eventDate;
+        eventDate.value = today();
+        eventDate.max = today();
+        eventDate.required = true;
+        byId('event-date-field').hidden = false;
+        byId('event-date-label').textContent = stage === 1 ? 'Date d’acceptation de connexion' : 'Date d’envoi';
+        updateProspectingDate();
         form.elements.action.value = '';
-        form.elements.notes.value = [item.notes, today() + ' · ' + completion].filter(Boolean).join('\n');
         if (stage >= 2 && ['À qualifier','À contacter'].includes(item.status)) form.elements.status.value = 'Contacté';
-        form.elements.followup.focus();
+        eventDate.focus();
       });
       actions.append(advance);
     }
@@ -600,6 +616,25 @@ function firstFollowupDate(sent = today()) {
   const days = input.validity.valid && input.value ? Number(input.value) : 5;
   return businessDate(sent, days);
 }
+function nextProspectingDate(step, date) {
+  if (!date) return '';
+  if (step === 1) {
+    const next = new Date(date + 'T00:00:00Z');
+    next.setUTCDate(next.getUTCDate() + 1);
+    return next.toISOString().slice(0, 10);
+  }
+  if (step === 2) return firstFollowupDate(date);
+  const gap = ({3:7, 4:10, 5:10, 6:10})[step];
+  return gap ? businessDate(date, gap) : '';
+}
+function updateProspectingDate() {
+  const date = form.elements.eventDate;
+  if (recordedStep !== null && date.validity.valid) {
+    form.elements.followup.value = nextProspectingDate(recordedStep, date.value);
+  }
+}
+form.elements.eventDate.addEventListener('change', updateProspectingDate);
+
 function addStageAction(actions, item, label, stage, date = '', status = item.status) {
   const button = element('button', label);
   button.addEventListener('click', () => {
@@ -717,6 +752,9 @@ function openEditor(item, source = '') {
   editing = item?.id ?? null;
   editingSnapshot = item ? JSON.stringify(item) : null;
   form.reset();
+  recordedStep = null;
+  form.elements.eventDate.required = false;
+  byId('event-date-field').hidden = true;
   byId('form-feedback').textContent = '';
   byId('editor-title').textContent = editing ? 'Modifier le prospect' : 'Ajouter un prospect';
   byId('delete').hidden = !editing;
@@ -775,6 +813,10 @@ for (const id of ['close','cancel']) byId(id).addEventListener('click', () => ed
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const values = Object.fromEntries(fields.map(field => [field, form.elements[field].value.trim()]));
+  if (recordedStep !== null) {
+    const entry = form.elements.eventDate.value + ' · ' + completionLabels[recordedStep];
+    values.notes = [values.notes, entry].filter(Boolean).join('\n');
+  }
   const meeting = form.elements.heldMeeting.value;
   if (meeting) {
     const line = 'Visio réalisée · ' + meeting;
