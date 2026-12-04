@@ -11,7 +11,7 @@ header{border-bottom:4px solid var(--secondary);background:#123E40;color:white}h
 .wrap{max-width:1120px;margin:auto;padding-inline:24px} main{padding-block:32px 64px}h1,h2,h3,p{margin:0}h1{font:clamp(2rem,4vw,3rem)/1.1 Georgia,serif;letter-spacing:-.035em}h2{font:2rem/1.1 Georgia,serif}h3{font-size:1.04rem}
 nav,.row,.filters,.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}nav{border-bottom:1px solid var(--line);margin-bottom:20px}button,.button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 13px;background:var(--white);color:var(--ink);text-decoration:none}.primary{background:var(--green);color:white;border-color:var(--green)}.primary:disabled{background:var(--soft);border-color:var(--line);color:var(--muted);cursor:default}nav button{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0}nav button[aria-current="page"]{border-bottom-color:var(--brand);color:var(--green)}button:hover,.button:hover{filter:brightness(.94)}:focus-visible{outline:3px solid #0E8388;outline-offset:3px}
 .metrics,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}.card,.metric,.panel{background:var(--white);padding:18px;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #123E4009}.metric strong{display:block;font:2rem Georgia,serif}.muted,.metric span{color:var(--muted)}.filters{margin:16px 0}.filters input{flex:1;min-width:190px}.between{justify-content:space-between}.panel+.panel{margin-top:12px}.panel p,.card p{margin-top:8px}.tag{display:inline-block;background:var(--soft);border-radius:25px;padding:3px 9px;font-size:.85em;color:#185556}.urgent{background:var(--pink);color:#542331}.card a,.panel a{color:var(--green);font-weight:650}.card .row{margin-top:14px}.prospect{overflow-wrap:anywhere}.lead .actions{margin-top:14px}.lead .button{border-color:var(--line)}.prospect .actions{margin-top:12px}.empty{padding:32px;text-align:center}.empty button{margin-top:16px}.notes{white-space:pre-wrap}.section-gap{margin-top:20px}.small{font-size:.875rem}
-input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#123E40B8}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-radius:8px;background:white;color:var(--ink);padding:8px 10px}.filters select{width:auto;min-width:0;max-width:100%}label{display:grid;gap:4px;font-weight:650}label small{font-weight:400}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-block:16px}.wide{grid-column:1/-1}dialog{border:1px solid var(--line);border-radius:16px;width:min(95vw,680px);max-height:90vh;padding:22px;color:var(--ink)}dialog::backdrop{background:#123E40B8}.danger{color:#8f2f25}.feedback{min-height:1.5em;margin:8px 0;color:var(--green)}[hidden]{display:none!important}.storage{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
 @media(max-width:670px){.wrap{padding-inline:15px}.cards{grid-template-columns:1fr}.metric{padding:9px}.form-grid{grid-template-columns:1fr}.filters select{flex:1}.filters input{flex-basis:100%}}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(245px,31%);gap:12px;overflow-x:auto;padding:2px 2px 14px}
 .lane{min-width:0;background:#E3F3EF;border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -36,7 +36,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
 <div class="panel"><h2>Taux de conversion</h2><div id="conversion-rates" class="metrics"></div></div>
 </section>
-<nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="postvisio">Suivi commercial</button><button data-view="suivi">Mes prospects</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
+<nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
@@ -45,9 +45,9 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 </section>
 <section id="suivi" hidden>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
-<div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">Relances à faire</button></div>
+<div class="row between"><h2>Mes prospects</h2><button data-add>＋ Ajouter un prospect</button><button id="due" aria-pressed="false">À réexaminer</button><button id="due-invitations" aria-pressed="false">Relances d’invitation</button></div>
 <div class="filters"><input id="search" type="search" placeholder="Nom, niche, source ou note…" aria-label="Rechercher un prospect"><select id="filter-channel" aria-label="Filtrer par canal"><option value="">Tous les canaux</option><option>LinkedIn</option><option>Instagram</option><option>Site web</option><option>À préciser</option></select><select id="filter-status" aria-label="Filtrer par statut"><option value="">Tous les statuts</option></select><select id="filter-stage" aria-label="Filtrer par étape"><option value="">Toutes les étapes</option></select></div>
-<div class="row between list-tools"><label>Première relance après le remerciement (jours hors week-end)<input id="intro-delay" type="number" min="1" max="90" value="5"><small class="muted">Ce délai s’applique aux premiers messages sans rappel manuel. Tu peux modifier la date sur chaque fiche.</small></label><span id="board-hint" class="muted small">Utilise les flèches ou le curseur pour parcourir les colonnes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
+<div class="row between list-tools"><div class="actions" id="board-phases" hidden><button type="button" id="relation-phase">Construction de la relation</button><button type="button" id="invitation-phase">Proposition d’un échange</button></div><span id="board-hint" class="muted small">Utilise les flèches ou le curseur pour parcourir les colonnes.</span><button id="toggle-board" aria-pressed="true">Afficher en liste</button></div>
 <div id="board-scroll" class="board-scroll" role="group" aria-label="Navigation dans le tableau" hidden>
 <button type="button" id="board-prev" aria-label="Colonne précédente" aria-controls="list">‹</button>
 <input id="board-position" type="range" min="0" max="0" value="0" aria-label="Position dans les colonnes" aria-controls="list">
@@ -106,7 +106,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
 <label>Étape de prospection<select name="stage"></select></label>
 <label id="event-date-field" hidden><span id="event-date-label">Date de l’action</span><input name="eventDate" type="date"></label>
-<label id="prospecting-date">Date du prochain rappel<input name="followup" type="date"></label>
+<label id="prospecting-date"><span id="prospecting-date-label">Date du prochain rappel</span><input name="followup" type="date"></label>
 <label id="post-date" hidden>Date du rappel après rendez-vous<input name="postDate" type="date"></label>
 <label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
@@ -166,18 +166,24 @@ const statuses = ['À qualifier','À contacter','Contacté','En échange','RDV p
 const stages = [
   'Connexion à envoyer', 'Connexion en attente', 'Remerciement de connexion à envoyer',
   'Relance 1', 'Relance 2', 'Relance 3', 'Relance 4', 'Relance 5', 'Suivi terminé',
-  'Remerciement envoyé · En attente de réponse', 'Discussion', 'Demande annulée'
+  'Remerciement envoyé · En attente de réponse', 'Discussion engagée', 'Demande annulée',
+  'Lien à développer', 'Invitation à échanger envoyée', 'Rendez-vous planifié'
 ];
 const finishedStage = 8;
 const introSentStage = 9;
 const discussionStage = 10;
 const cancelledStage = 11;
-const stageOrder = [0,1,2,introSentStage,discussionStage,3,4,5,6,7,finishedStage,cancelledStage];
+const relationshipStage = 12;
+const invitationStage = 13;
+const plannedMeetingStage = 14;
+const followupStages = [3,4,5,6,7];
+const stageOrder = [0,1,2,introSentStage,relationshipStage,discussionStage,invitationStage,...followupStages,plannedMeetingStage,finishedStage,cancelledStage];
 const completionLabels = [
   'Demande de connexion envoyée', 'Connexion acceptée', 'Remerciement de connexion envoyé',
   'Relance 1 envoyée', 'Relance 2 envoyée', 'Relance 3 envoyée',
   'Relance 4 envoyée', 'Relance 5 envoyée'
 ];
+const invitationLog = /^(?:invitation · fait(?: · .*)?|\d{4}-\d{2}-\d{2} · Invitation (?:à échanger )?envoyée)$/m;
 const key = 'carnet-obm-v1';
 const fields = ['name','niche','channel','status','profile','source','priority','followup','notes','action'];
 const byId = id => document.getElementById(id);
@@ -188,7 +194,7 @@ let prospects = [];
 let editing = null;
 let editingSnapshot = null;
 let recordedStep = null;
-let onlyDue = false;
+let dueFilter = '';
 let boardMode = true;
 let onlyPostDue = false;
 let reminderDay = '';
@@ -199,9 +205,18 @@ for (const index of stageOrder) {
 function getStage(item) {
   const stage = storedStage(item);
   const reminder = prospectDeadline(item, stage);
-  return stage === introSentStage && reminder && reminder <= today() ? 3 : stage;
+  return stage === invitationStage && reminder && reminder <= today() ? 3 : stage;
+}
+function invitationDate(item) {
+  const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Invitation (?:à échanger )?envoyée$/gm)].at(-1)?.[1];
+  const imported = item.notes.match(/^invitation · fait · (.+)$/m)?.[1];
+  return manual || (imported ? contactDate(imported) : '');
 }
 function prospectDeadline(item, stage = storedStage(item)) {
+  if (stage === invitationStage && item.stage !== invitationStage) {
+    const sent = invitationDate(item);
+    if (sent) return nextProspectingDate(invitationStage, sent);
+  }
   if (item.followup) return item.followup;
   if (stage === 2) {
     const accepted = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · Connexion acceptée$/gm)].at(-1)?.[1];
@@ -211,17 +226,33 @@ function prospectDeadline(item, stage = storedStage(item)) {
   const manual = [...item.notes.matchAll(/^(\d{4}-\d{2}-\d{2}) · (?:Message d’intro envoyé|Remerciement de connexion envoyé)$/gm)].at(-1)?.[1];
   const imported = item.notes.match(/^intro · fait · (.+)$/m)?.[1];
   const sent = manual || (imported ? contactDate(imported) : '');
-  return sent ? firstFollowupDate(sent) : '';
+  return sent ? businessDate(sent, 5) : '';
 }
 function storedStage(item) {
   if (['Client','Clôturé'].includes(item.status)) return finishedStage;
-  if (['En échange','RDV prévu'].includes(item.status)) return discussionStage;
-  if (Number.isInteger(item.stage) && stages[item.stage]) return item.stage;
-  if (/^relance 2 · fait/m.test(item.notes)) return 5;
-  if (/^relance · fait/m.test(item.notes)) return 4;
-  if (/^(intro|invitation) · fait/m.test(item.notes)) return introSentStage;
+  if (item.status === 'RDV prévu') return plannedMeetingStage;
+  const explicit = Number.isInteger(item.stage) && stages[item.stage] ? item.stage : undefined;
+  if ([relationshipStage, discussionStage, plannedMeetingStage, finishedStage, cancelledStage].includes(explicit)) return explicit;
+  if (invitationLog.test(item.notes)) {
+    if (followupStages.includes(explicit)) return explicit;
+    if (/^relance 2 · fait/m.test(item.notes)) return 5;
+    if (/^relance · fait/m.test(item.notes)) return 4;
+    return invitationStage;
+  }
+  if (item.status === 'En échange') return discussionStage;
+  if (followupStages.includes(explicit) || explicit === invitationStage) return introSentStage;
+  if (explicit !== undefined) return explicit;
+  if (/^(intro · fait|\d{4}-\d{2}-\d{2} · (?:Message d’intro envoyé|Remerciement de connexion envoyé))/m.test(item.notes)) return introSentStage;
   if (/^connexion · fait/m.test(item.notes)) return 1;
-  return item.status === 'Contacté' ? 3 : 0;
+  return item.status === 'Contacté' ? introSentStage : 0;
+}
+function invitationFollowup(item) {
+  const stage = storedStage(item);
+  return stage === invitationStage || followupStages.includes(stage);
+}
+function needsReview(item) {
+  return !meetingDate(item) && storedStage(item) === introSentStage && !invitationLog.test(item.notes)
+    && (followupStages.includes(item.stage) || isDue(item));
 }
 function element(tag, value, className) {
   const node = document.createElement(tag);
@@ -263,15 +294,6 @@ function validated(data) {
       }
     }
     if (record.stage === undefined && Number.isInteger(item.stage) && stages[item.stage]) record.stage = item.stage;
-    const inferred = storedStage({ ...record, stage: undefined });
-    if ([undefined, 3].includes(record.stage) && (inferred === introSentStage
-      || (record.stage === 3 && / · (?:Message d’intro envoyé|Remerciement de connexion envoyé)$/m.test(record.notes)))) {
-      record.stage = introSentStage;
-      if (/^(Envoyer l’invitation|Faire la première relance)$/.test(record.action)) {
-        record.action = '';
-        record.followup = '';
-      }
-    }
     record.notes = record.notes
       .replace(/^Visio réalisée(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous réalisé')
       .replace(/^Visio prévue(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous prévu');
@@ -280,17 +302,6 @@ function validated(data) {
   });
 }
 let storageReady = true;
-try {
-  const introDelay = localStorage.getItem('carnet-obm-intro-delay');
-  if (introDelay) byId('intro-delay').value = introDelay;
-} catch {}
-byId('intro-delay').addEventListener('change', event => {
-  const input = event.currentTarget;
-  if (input.value && input.reportValidity()) {
-    try { localStorage.setItem('carnet-obm-intro-delay', input.value); } catch {}
-    render();
-  }
-});
 try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
 catch { storageReady = false; feedback.textContent = 'Impossible de lire la sauvegarde locale. Les modifications sont suspendues pour préserver les données.'; }
 let syncClient;
@@ -406,7 +417,7 @@ function today() {
 }
 function isDue(item) {
   const deadline = prospectDeadline(item);
-  return deadline && deadline <= today() && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item));
+  return deadline && deadline <= today() && ![finishedStage, cancelledStage].includes(storedStage(item));
 }
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
@@ -416,16 +427,29 @@ function render() {
   renderLeadCards(byId('local-lead-list'), localLeads);
   const activeProspects = prospects.filter(item => !meetingDate(item));
   reminderDay = today();
-  const dueCount = activeProspects.filter(isDue).length;
-  byId('reminder').hidden = !dueCount;
-  byId('reminder-label').textContent = dueCount === 1 ? '1 rappel à traiter' : dueCount + ' rappels à traiter';
+  const reviewCount = activeProspects.filter(needsReview).length;
+  const relationDue = activeProspects.filter(item => !invitationFollowup(item) && isDue(item)).length;
+  const invitationDue = activeProspects.filter(item => invitationFollowup(item) && isDue(item)).length;
+  const reminders = [
+    relationDue ? relationDue + ' rappel(s) de suivi relationnel' : '',
+    invitationDue ? invitationDue + ' relance(s) d’invitation à faire' : '',
+    reviewCount ? reviewCount + ' fiche(s) sans invitation à réexaminer' : ''
+  ].filter(Boolean);
+  byId('reminder').hidden = !reminders.length;
+  byId('reminder-label').textContent = reminders.join(' · ');
   const query = normalize(byId('search').value.trim());
   const channel = byId('filter-channel').value;
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
-  renderKpi(dueCount, activeProspects.filter(item => getStage(item) === discussionStage).length);
+  renderKpi({
+    reviewCount, relationDue, invitationDue,
+    relationships: activeProspects.filter(item => getStage(item) === relationshipStage).length,
+    conversations: activeProspects.filter(item => getStage(item) === discussionStage).length,
+    planned: activeProspects.filter(item => getStage(item) === plannedMeetingStage).length
+  });
   renderPostMeeting();
-  const visible = activeProspects.filter(item => (!onlyDue || isDue(item))
+  const visible = activeProspects.filter(item => (!dueFilter || (dueFilter === 'invitation' ? invitationFollowup(item) && isDue(item)
+    : needsReview(item) || (!invitationFollowup(item) && isDue(item))))
     && (!channel || channel === item.channel) && (!status || status === item.status)
     && (!stageFilter || getStage(item) === Number(stageFilter))
     && normalize(fields.map(field => item[field]).join(' ')).includes(query))
@@ -435,11 +459,13 @@ function render() {
   list.replaceChildren();
   list.classList.toggle('board', boardMode && visible.length > 0);
   byId('board-hint').hidden = !boardMode || !visible.length;
+  byId('board-phases').hidden = !boardMode || !visible.length;
   const lanes = [];
   if (boardMode && visible.length) for (const index of stageOrder) {
     const stage = stages[index];
     const lane = element('section', '', 'lane');
     const count = visible.filter(item => getStage(item) === index).length;
+    lane.dataset.stage = String(index);
     lane.append(element('h3', stage + ' · ' + count, 'lane-title'));
     if (!count) lane.append(element('p', 'Aucun prospect', 'lane-empty small'));
     lanes[index] = lane;
@@ -447,8 +473,8 @@ function render() {
   }
   if (!visible.length) {
     const empty = element('div', '', 'panel empty');
-    empty.append(element('h3', prospects.length || onlyDue ? 'Aucune fiche pour ces filtres' : 'Ton carnet est prêt'));
-    if (!prospects.length && !onlyDue) {
+    empty.append(element('h3', prospects.length || dueFilter ? 'Aucune fiche pour ces filtres' : 'Ton carnet est prêt'));
+    if (!prospects.length && !dueFilter) {
       const button = element('button', 'Explorer les sources');
       button.addEventListener('click', () => show('sources'));
       empty.append(element('p', 'Explore un annuaire ou un réseau, puis ajoute un profil qui t’intéresse.', 'muted'), button);
@@ -468,22 +494,15 @@ function render() {
     edit.addEventListener('click', () => openEditor(item));
     if (item.profile) actions.append(link('Ouvrir le profil ↗', item.profile));
     actions.append(edit);
-    if ([3,4,5,6,7,introSentStage,discussionStage].includes(getStage(item)) && !/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m.test(item.notes)) {
-      const invite = element('button', 'Noter une invitation envoyée');
-      invite.addEventListener('click', () => {
-        openEditor(item);
-        form.elements.notes.value = [item.notes, today() + ' · Invitation envoyée'].filter(Boolean).join('\n');
-      });
-      actions.append(invite);
-    }
     card.append(heading, element('p', [item.niche, item.channel, item.source].filter(Boolean).join(' · '), 'muted'));
     if (item.notes && !boardMode) card.append(element('p', item.notes, 'notes'));
-    if (item.action) card.append(element('p', 'Prochaine action — ' + item.action));
+    if (needsReview(item)) card.append(element('p', 'À réexaminer · aucune invitation consignée', 'tag urgent section-gap'));
+    if (item.action && !needsReview(item)) card.append(element('p', 'Prochaine action — ' + item.action));
     const deadline = prospectDeadline(item);
-    if (deadline && ![finishedStage, cancelledStage, discussionStage].includes(getStage(item))) {
+    if (deadline && ![finishedStage, cancelledStage].includes(storedStage(item))) {
       const date = displayDate(deadline);
       const line = element('p');
-      line.append(element('span', 'Rappel le ' + date, isDue(item) ? 'tag urgent' : 'tag'));
+      line.append(element('span', (storedStage(item) === plannedMeetingStage ? 'Rendez-vous le ' : 'Rappel le ') + date, isDue(item) ? 'tag urgent' : 'tag'));
       card.append(line);
     }
     const stage = getStage(item);
@@ -492,32 +511,23 @@ function render() {
     const completion = completionLabels[stage];
     if (completion) {
       const advance = element('button', completion, 'primary');
-      advance.addEventListener('click', () => {
-        openEditor(item);
-        byId('editor-title').textContent = completion;
-        form.elements.stage.value = String(stage === 2 ? introSentStage : stage + 1);
-        recordedStep = stage;
-        const eventDate = form.elements.eventDate;
-        eventDate.value = today();
-        eventDate.max = today();
-        eventDate.required = true;
-        byId('event-date-field').hidden = false;
-        byId('event-date-label').textContent = stage === 1 ? 'Date d’acceptation de connexion' : 'Date d’envoi';
-        updateProspectingDate();
-        form.elements.action.value = '';
-        if (stage >= 2 && ['À qualifier','À contacter'].includes(item.status)) form.elements.status.value = 'Contacté';
-        eventDate.focus();
-      });
+      advance.addEventListener('click', () => recordProspectingAction(item, stage, completion, stage === 2 ? introSentStage : stage + 1));
       actions.append(advance);
     }
-    if (stage === 1) {
-      addStageAction(actions, item, 'Demande annulée', cancelledStage);
-    }
-    if ([3,4,5,6,7,introSentStage].includes(stage)) {
-      addStageAction(actions, item, 'A répondu', discussionStage, '', 'En échange');
+    if (stage === 1) addStageAction(actions, item, 'Demande annulée', cancelledStage);
+    if ([introSentStage, relationshipStage, discussionStage, invitationStage, ...followupStages].includes(stage)) {
+      if (stage !== relationshipStage) addStageAction(actions, item, 'Développer le lien', relationshipStage, '', 'Contacté');
+      if (stage !== discussionStage) addStageAction(actions, item, 'Poursuivre la discussion', discussionStage, '', 'En échange');
+      if (!invitationLog.test(item.notes)) {
+        const invite = element('button', 'Noter une invitation envoyée');
+        invite.addEventListener('click', () => recordProspectingAction(item, invitationStage, 'Invitation à échanger envoyée', invitationStage));
+        actions.append(invite);
+      }
+      addStageAction(actions, item, 'Planifier un rendez-vous', plannedMeetingStage, '', 'RDV prévu');
+      addStageAction(actions, item, 'Terminer le suivi', finishedStage, '', 'Clôturé');
     }
     if (stage === introSentStage && !deadline) {
-      addStageAction(actions, item, 'Pas de réponse · Planifier la relance', introSentStage, firstFollowupDate());
+      addStageAction(actions, item, 'Prévoir un point de suivi', introSentStage, businessDate(today(), 5));
     }
     card.append(actions);
     (boardMode ? lanes[stage] : list).append(card);
@@ -611,10 +621,23 @@ function postButton(actions, item, label, eventName, date = '', status = item.st
   });
   actions.append(button);
 }
-function firstFollowupDate(sent = today()) {
-  const input = byId('intro-delay');
-  const days = input.validity.valid && input.value ? Number(input.value) : 5;
-  return businessDate(sent, days);
+function recordProspectingAction(item, step, label, stage) {
+  openEditor(item);
+  byId('editor-title').textContent = label;
+  form.elements.stage.value = String(stage);
+  recordedStep = step;
+  const eventDate = form.elements.eventDate;
+  eventDate.value = today();
+  eventDate.max = today();
+  eventDate.required = true;
+  byId('event-date-field').hidden = false;
+  byId('event-date-label').textContent = step === 1 ? 'Date d’acceptation de connexion' : 'Date d’envoi';
+  updateProspectingDate();
+  form.elements.action.value = '';
+  if (step === invitationStage || (step >= 2 && ['À qualifier','À contacter'].includes(item.status))) {
+    form.elements.status.value = 'Contacté';
+  }
+  eventDate.focus();
 }
 function nextProspectingDate(step, date) {
   if (!date) return '';
@@ -623,7 +646,7 @@ function nextProspectingDate(step, date) {
     next.setUTCDate(next.getUTCDate() + 1);
     return next.toISOString().slice(0, 10);
   }
-  if (step === 2) return firstFollowupDate(date);
+  if (step === 2 || step === invitationStage) return businessDate(date, 5);
   const gap = ({3:7, 4:10, 5:10, 6:10})[step];
   return gap ? businessDate(date, gap) : '';
 }
@@ -643,6 +666,11 @@ function addStageAction(actions, item, label, stage, date = '', status = item.st
     form.elements.stage.value = String(stage);
     form.elements.status.value = status;
     form.elements.followup.value = date;
+    if (stage === plannedMeetingStage) {
+      byId('prospecting-date-label').textContent = 'Date du rendez-vous';
+      form.elements.followup.required = true;
+      form.elements.followup.focus();
+    }
     form.elements.action.value = '';
     if (stage !== introSentStage) {
       form.elements.notes.value = [item.notes, today() + ' · ' + label].filter(Boolean).join('\n');
@@ -650,7 +678,7 @@ function addStageAction(actions, item, label, stage, date = '', status = item.st
   });
   actions.append(button);
 }
-function renderKpi(dueCount, conversations) {
+function renderKpi({reviewCount, relationDue, invitationDue, relationships, conversations, planned}) {
   const count = test => prospects.filter(item => test.test(item.notes)).length;
   const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · (?:Message d’intro envoyé|Remerciement de connexion envoyé))/m;
   const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
@@ -665,11 +693,15 @@ function renderKpi(dueCount, conversations) {
   renderMetrics('kpi', [
     [requests, 'Demandes de connexion envoyées'],
     [connections.length, 'Connexions acceptées confirmées'],
-    [count(intro), 'Premiers messages envoyés'],
-    [count(/^(invitation · fait|\d{4}-\d{2}-\d{2} · Invitation envoyée)/m),'Invitations à échanger'],
-    [conversations, 'En discussion ou RDV prévu'],
-    [dueCount, 'Relances à faire'],
-    [count(/^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m),'Prospects relancés']
+    [count(intro), 'Remerciements ou intros envoyés'],
+    [relationships, 'Liens à développer'],
+    [conversations, 'Discussions engagées'],
+    [count(invitationLog), 'Invitations à échanger envoyées'],
+    [planned, 'Rendez-vous planifiés'],
+    [reviewCount, 'Remerciements sans invitation à réexaminer'],
+    [relationDue, 'Rappels relationnels à traiter'],
+    [invitationDue, 'Relances d’invitation à faire'],
+    [prospects.filter(item => invitationLog.test(item.notes) && /^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m.test(item.notes)).length, 'Invitations relancées']
   ]);
   const format = new Intl.NumberFormat('fr-FR', {style:'percent', maximumFractionDigits:1});
   const rate = (numerator, denominator, label, base) => [
@@ -777,6 +809,8 @@ function openEditor(item, source = '') {
   form.reset();
   recordedStep = null;
   form.elements.eventDate.required = false;
+  form.elements.followup.required = false;
+  byId('prospecting-date-label').textContent = 'Date du prochain rappel';
   byId('event-date-field').hidden = true;
   byId('form-feedback').textContent = '';
   byId('editor-title').textContent = editing ? 'Modifier le prospect' : 'Ajouter un prospect';
@@ -791,7 +825,11 @@ function openEditor(item, source = '') {
   byId('prospecting-date').hidden = afterMeeting;
   if (afterMeeting) form.elements.postDate.value = postDeadline(item);
   else if (item) form.elements.followup.value = prospectDeadline(item);
-  if (item) form.elements.stage.value = String(storedStage(item));
+  if (item) {
+    const stage = storedStage(item);
+    form.elements.stage.value = String(stage);
+    if (stage === plannedMeetingStage) byId('prospecting-date-label').textContent = 'Date du rendez-vous';
+  }
   editor.showModal();
   form.elements.name.focus();
 }
@@ -817,27 +855,35 @@ byId('open-post-reminders').addEventListener('click', () => {
 byId('open-reminders').addEventListener('click', () => {
   byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
   show('suivi');
-  if (onlyDue) render();
-  else byId('due').click();
-  byId('due').focus();
+  setDueFilter(prospects.some(needsReview) || prospects.some(item => !meetingDate(item) && !invitationFollowup(item) && isDue(item)) ? 'relation' : 'invitation');
 });
 function refreshReminderDay() {
   if (reminderDay !== today()) render();
 }
 window.addEventListener('focus', refreshReminderDay);
 setInterval(refreshReminderDay, 60_000);
-byId('due').addEventListener('click', () => {
-  onlyDue = !onlyDue;
-  byId('due').setAttribute('aria-pressed', String(onlyDue));
-  byId('due').classList.toggle('primary', onlyDue);
+function setDueFilter(filter) {
+  dueFilter = filter;
+  for (const [id, value] of [['due','relation'], ['due-invitations','invitation']]) {
+    const selected = dueFilter === value;
+    byId(id).setAttribute('aria-pressed', String(selected));
+    byId(id).classList.toggle('primary', selected);
+  }
   render();
+}
+byId('due').addEventListener('click', () => setDueFilter(dueFilter === 'relation' ? '' : 'relation'));
+byId('due-invitations').addEventListener('click', () => setDueFilter(dueFilter === 'invitation' ? '' : 'invitation'));
+byId('relation-phase').addEventListener('click', () => { board.scrollLeft = 0; });
+byId('invitation-phase').addEventListener('click', () => {
+  const lane = board.querySelector('[data-stage="' + invitationStage + '"]');
+  if (lane) board.scrollLeft = lane.offsetLeft - board.firstElementChild.offsetLeft;
 });
 for (const id of ['close','cancel']) byId(id).addEventListener('click', () => editor.close());
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const values = Object.fromEntries(fields.map(field => [field, form.elements[field].value.trim()]));
   if (recordedStep !== null) {
-    const entry = form.elements.eventDate.value + ' · ' + completionLabels[recordedStep];
+    const entry = form.elements.eventDate.value + ' · ' + (recordedStep === invitationStage ? 'Invitation à échanger envoyée' : completionLabels[recordedStep]);
     values.notes = [values.notes, entry].filter(Boolean).join('\n');
   }
   const meeting = form.elements.heldMeeting.value;
@@ -847,6 +893,11 @@ form.addEventListener('submit', async event => {
     values.notes = [...history, line].join('\n');
   }
   const stage = Number(form.elements.stage.value);
+  if (stage === plannedMeetingStage) values.status = 'RDV prévu';
+  if ([invitationStage, ...followupStages].includes(stage) && !invitationLog.test(values.notes)) {
+    byId('form-feedback').textContent = 'Consigne d’abord une invitation envoyée pour utiliser les étapes de relance.';
+    return;
+  }
   const item = {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
   try {
     guardEditor();
@@ -856,8 +907,7 @@ form.addEventListener('submit', async event => {
     show(meetingDate(item) ? 'postvisio' : 'suivi');
     if (!editing) {
       byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
-      if (onlyDue) byId('due').click();
-      else render();
+      setDueFilter('');
     }
     editor.close();
     feedback.textContent = 'Fiche enregistrée.';
@@ -971,8 +1021,8 @@ function contactsFromCsv(content) {
     return [{
       id: crypto.randomUUID(), name, niche: '', channel, profile, source: 'Import Contacts',
       status: steps.slice(1).some(step => step.done) ? 'Contacté' : 'À contacter',
-      priority: 'Normale', followup: next && !waiting ? contactDate(next.date) : '',
-      notes, action: waiting ? 'Vérifier si la demande de connexion a été acceptée' : (next?.action ?? '')
+      priority: 'Normale', followup: next && !waiting && next.label !== 'invitation' ? contactDate(next.date) : '',
+      notes, action: waiting ? 'Vérifier si la demande de connexion a été acceptée' : next?.label === 'invitation' ? '' : (next?.action ?? '')
     }];
   });
 }
