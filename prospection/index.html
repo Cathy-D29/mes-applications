@@ -22,7 +22,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .board-scroll button{min-width:44px;min-height:44px;padding:4px;font-size:1.25rem}
 .board-scroll button:disabled{opacity:.45;cursor:default}
 .board-scroll input{flex:1;min-width:0;height:44px;margin:0;padding:0;border:0;background:transparent;accent-color:var(--brand);touch-action:pan-y}
-.dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
+.dashboard{margin-bottom:20px}.dashboard-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
 .sync-footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
 .sync-footer button{padding:6px 10px}.sync-footer .feedback{min-height:0;margin:6px 0 0}.sync-footer .feedback:empty{margin:0}
 .relation-settings{margin-top:24px}.relation-settings input{width:7rem}.relation-settings fieldset{margin:0;padding:0;border:0;min-width:0}.relation-settings legend{padding:0;margin-bottom:8px}
@@ -39,7 +39,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <main class="wrap">
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
-<div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects suivis</span></div><div class="metric"><strong id="completed-meetings">0</strong><span>Rendez-vous réalisés</span></div><div class="metric"><strong id="won-clients">0</strong><span>Clients gagnés</span></div></div>
+<div class="metrics dashboard-overview"><div class="metric"><strong id="completed-meetings">0</strong><span>Rendez-vous réalisés</span></div><div class="metric"><strong id="won-clients">0</strong><span>Clients gagnés</span></div></div>
 <div class="panel">
   <h2>Indicateurs de prospection</h2>
   <h3 class="section-gap small">Historique des prises de contact</h3>
@@ -760,7 +760,6 @@ function renderKpi(activeProspects) {
   const connections = prospects.filter(item => accepted.test(item.notes));
   const meetings = prospects.filter(item => meetingDate(item));
   const clients = prospects.filter(item => item.status === 'Client').length;
-  byId('total').textContent = prospects.length;
   byId('completed-meetings').textContent = meetings.length;
   byId('won-clients').textContent = clients;
   renderMetrics('kpi', [
