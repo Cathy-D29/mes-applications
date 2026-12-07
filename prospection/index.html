@@ -52,20 +52,18 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
-<div class="panel section-gap">
-  <h3>Chercher des prospects</h3>
-  <form id="prospect-search" target="_blank" rel="noopener" action="https://www.google.com/search">
-    <div class="form-grid">
-      <label>Activité ou mots-clés<input id="prospect-search-topic" maxlength="160" placeholder="Coach professionnelle, consultant RH, organisme de formation…"></label>
-      <label>Ville ou région <small>Facultatif</small><input id="prospect-search-region" maxlength="120" placeholder="Toulon, Var, France…"></label>
-      <label>Réseau ou source<select id="prospect-search-channel"><option value="">Tous les sites publics</option><option value="linkedin">LinkedIn · Profils</option><option value="linkedin-posts">LinkedIn · Publications</option><option value="instagram">Instagram · Profils</option></select></label>
-      <label>Signal à repérer <small>Facultatif</small><select id="prospect-search-signal"><option value="">Tous les profils</option><option value="programme">Programme ou formation</option><option value="ateliers">Ateliers ou événements</option><option value="lancement">Lancement ou inscriptions</option><option value="equipe">Équipe ou recrutement</option></select></label>
-    </div>
-    <input type="hidden" name="q">
-    <div class="actions"><button type="submit" class="primary">Chercher des profils ↗</button><small class="muted">Les résultats publics s’ouvrent dans Google.</small></div>
-    <p id="prospect-search-feedback" class="feedback" role="status" hidden></p>
-  </form>
+<div class="filters">
+  <select id="lead-network" aria-label="Filtrer les profils repérés par réseau"><option value="">Tous les réseaux</option><option>LinkedIn</option><option>Instagram</option></select>
 </div>
+<section id="new-profile-selection" aria-labelledby="new-profile-title">
+  <h3 id="new-profile-title">Sélection du 7 décembre</h3>
+  <div id="new-lead-list" class="section-gap"></div>
+  <p id="new-lead-empty" class="muted section-gap" hidden>Aucun nouveau profil disponible avec ce filtre.</p>
+</section>
+<details id="suggested-profiles" class="panel section-gap" hidden>
+  <summary>Autres profils repérés</summary>
+  <div id="lead-list" class="section-gap"></div>
+</details>
 <div class="panel">
   <h3>Ajouter un profil trouvé</h3>
   <form id="prospect-link-form" class="section-gap">
@@ -74,10 +72,6 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
     <p id="prospect-link-feedback" class="feedback" role="status" hidden></p>
   </form>
 </div>
-<details id="suggested-profiles" class="panel" hidden>
-  <summary>Suggestions déjà repérées</summary>
-  <div id="lead-list" class="section-gap"></div>
-</details>
 </section>
 <section id="suivi" hidden>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
@@ -882,44 +876,53 @@ function isTrackedLead(lead) {
   return prospects.some(item => (lead.profile && profileKey(item.profile) === profileKey(lead.profile))
     || leadName(item.name) === leadName(lead.name));
 }
+const latestLeads = [
+  {
+    name: 'Murielle Moron · Révèl’Coaching', niche: 'Développement personnel', city: 'Angoulême',
+    profile: 'https://www.linkedin.com/in/murielle-moron-79aa9a198/',
+    offer: 'https://revel-coaching.fr/evolution-personnelle/formation-ateliers-collectifs/',
+    signal: 'Propose un parcours de huit ateliers et permet aussi de suivre un atelier seul. Deux formats d’inscription à coordonner.',
+    question: 'Comment suivez-vous les inscriptions au parcours complet et à chaque atelier ?'
+  },
+  {
+    name: 'Nancy Lou', niche: 'Coaching personnel et de couple', city: 'En ligne',
+    profile: 'https://www.instagram.com/nancylou.coaching/',
+    offer: 'https://www.nancylou-coaching.fr/ateliers-thematiques',
+    signal: 'Présente des ateliers en ligne tout au long de l’année, par groupes de dix personnes maximum, en complément de programmes et de séances individuelles.',
+    question: 'Comment organises-tu les inscriptions et l’accueil des participants entre tes ateliers et tes autres programmes ?'
+  },
+  {
+    name: 'Julie Strasser · Les HOrganisées', niche: 'Organisation et charge mentale', city: 'Île-de-France et Tours',
+    profile: 'https://www.instagram.com/leshorganisees/',
+    offer: 'https://leshorganisees.fr/coach-organisation-desencombrement/',
+    signal: 'Propose un accompagnement en organisation et présente aussi des interventions collectives, dont une formation auprès d’entrepreneuses.',
+    question: 'Comment gères-tu la préparation et le suivi de tes interventions collectives en parallèle de tes accompagnements ?'
+  },
+  {
+    name: 'Damien Launay · Synergie Coaching', niche: 'Confiance et estime de soi', city: 'Lyon',
+    profile: 'https://www.linkedin.com/in/damien-launay-01a680162',
+    offer: 'https://www.synergiecoaching.fr/',
+    signal: 'Propose à la fois un coaching individuel et des ateliers autour de la confiance en soi. La prochaine date reste à vérifier.',
+    question: 'As-tu prévu un prochain atelier, et comment organises-tu les demandes autour de ce format ?'
+  },
+  {
+    name: 'Coach Me Happy', niche: 'Qualité de vie au travail',
+    profile: 'https://www.linkedin.com/company/coachmehappy/',
+    offer: 'https://coachmehappy.fr/ateliers/atelier-gestion-du-stress/',
+    signal: 'Présente un catalogue d’ateliers pour les entreprises, dont des formats sur le stress et la charge mentale. À qualifier pour un besoin de coordination.'
+  }
+];
 function renderLeads() {
-  const available = [...leads, ...extraLeads.filter(lead => leadChannel(lead.profile) === 'LinkedIn')]
-    .filter(lead => !isTrackedLead(lead));
+  const network = byId('lead-network').value;
+  const eligible = lead => !isTrackedLead(lead) && (!network || leadChannel(lead.profile) === network);
+  const recent = latestLeads.filter(eligible);
+  renderLeadCards(byId('new-lead-list'), recent);
+  byId('new-lead-empty').hidden = recent.length > 0;
+  const available = [...leads, ...extraLeads.filter(lead => leadChannel(lead.profile) === (network || 'LinkedIn'))].filter(eligible);
   byId('suggested-profiles').hidden = !available.length;
   renderLeadCards(byId('lead-list'), available);
 }
-const searchScopes = {
-  linkedin: 'site:linkedin.com/in',
-  'linkedin-posts': 'site:linkedin.com/posts',
-  instagram: 'site:instagram.com -inurl:/p/ -inurl:/reel/ -inurl:/explore/'
-};
-const searchSignals = {
-  programme: '("programme" OR "formation" OR "accompagnement collectif")',
-  ateliers: '("atelier" OR "événement" OR "webinaire")',
-  lancement: '("lancement" OR "ouverture des inscriptions")',
-  equipe: '("équipe" OR "nous recrutons" OR "collaboration")'
-};
-function publicSearchQuery() {
-  const topic = byId('prospect-search-topic').value.trim();
-  const region = byId('prospect-search-region').value.trim();
-  const signal = searchSignals[byId('prospect-search-signal').value];
-  if (!topic && !region && !signal) return '';
-  const scope = searchScopes[byId('prospect-search-channel').value];
-  return [scope, topic, region, signal].filter(Boolean).join(' ');
-}
-const prospectSearch = byId('prospect-search');
-prospectSearch.addEventListener('submit', event => {
-  const query = publicSearchQuery();
-  const feedback = byId('prospect-search-feedback');
-  feedback.hidden = Boolean(query);
-  if (!query) {
-    event.preventDefault();
-    feedback.textContent = 'Saisis une activité, une zone ou un signal pour lancer la recherche.';
-    byId('prospect-search-topic').focus();
-    return;
-  }
-  prospectSearch.elements.q.value = query;
-});
+byId('lead-network').addEventListener('change', renderLeads);
 byId('prospect-link-form').addEventListener('submit', event => {
   event.preventDefault();
   const profile = byId('prospect-link').value.trim();
@@ -940,7 +943,6 @@ byId('prospect-link-form').addEventListener('submit', event => {
   openEditor(null, 'Recherche de prospects');
   const key = profileKey(profile);
   form.elements.profile.value = profile;
-  form.elements.niche.value = byId('prospect-search-topic').value.trim();
   form.elements.channel.value = key.startsWith('linkedin.com/') ? 'LinkedIn'
     : key.startsWith('instagram.com/') ? 'Instagram' : 'Site web';
 });
