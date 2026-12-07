@@ -25,8 +25,13 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
 .sync-footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
 .sync-footer button{padding:6px 10px}.sync-footer .feedback{min-height:0;margin:6px 0 0}.sync-footer .feedback:empty{margin:0}
-.relation-settings{margin-top:24px}.relation-settings input{width:7rem}
+.relation-settings{margin-top:24px}.relation-settings input{width:7rem}.relation-settings fieldset{margin:0;padding:0;border:0;min-width:0}.relation-settings legend{padding:0;margin-bottom:8px}
 .interaction-only .form-grid> :not(.interaction-field){display:none}
+.board .prospect[data-priority="Haute"]{background:#FFF3DB}
+.board .prospect[data-priority="Basse"]{background:#F0F5F8}
+.priority-tag{background:#F4F4EF;color:var(--ink)}
+[data-priority="Haute"] .priority-tag{background:#FCE4B6}
+[data-priority="Basse"] .priority-tag{background:#E4ECF2}
 </style>
 </head>
 <body>
@@ -89,8 +94,13 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <details class="relation-settings">
   <summary>Paramètres</summary>
   <form id="relation-settings" class="actions section-gap">
-    <label>Délai de suivi relationnel (jours calendaires)<input id="relation-delay" type="number" min="1" max="365" value="7" required></label>
-    <button type="submit">Enregistrer le délai</button>
+    <fieldset class="actions">
+      <legend>Délais de suivi relationnel (jours calendaires)</legend>
+      <label>Priorité haute<input name="Haute" type="number" min="1" max="365" required></label>
+      <label>Priorité normale<input name="Normale" type="number" min="1" max="365" required></label>
+      <label>Priorité basse<input name="Basse" type="number" min="1" max="365" required></label>
+    </fieldset>
+    <button type="submit">Enregistrer les délais</button>
     <span id="relation-settings-feedback" class="muted small" role="status"></span>
   </form>
 </details>
@@ -113,7 +123,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Statut<select name="status"></select></label>
 <label>Lien du profil<input name="profile" type="url" placeholder="https://…" maxlength="1000"></label>
 <label>Source<input name="source" placeholder="ICF France, atelier, recommandation…" maxlength="160"></label>
-<label>Priorité<select name="priority"><option>Normale</option><option>Haute</option></select></label>
+<label>Priorité<select name="priority"><option>Normale</option><option>Haute</option><option>Basse</option></select></label>
 <label>Étape de prospection<select name="stage"></select></label>
 <label id="event-date-field" hidden><span id="event-date-label">Date de l’action</span><input name="eventDate" type="date"></label>
 <label id="prospecting-date"><span id="prospecting-date-label">Date du prochain rappel</span><input name="followup" type="date"></label>
@@ -213,8 +223,11 @@ let prospects = [];
 let editing = null;
 let editingSnapshot = null;
 let interactionOnly = false;
-const relationDelayKey = 'carnet-obm-relation-delay';
-let relationDelay = 7;
+const relationDelayKey = 'carnet-obm-relation-delays';
+const defaultRelationDelays = {Haute: 7, Normale: 15, Basse: 30};
+const priorities = Object.keys(defaultRelationDelays);
+let relationDelays = {...defaultRelationDelays};
+let automaticRelationReminder = false;
 let recordedStep = null;
 let dueFilter = '';
 let boardMode = true;
@@ -301,7 +314,7 @@ function validated(data) {
       || fields.some(field => typeof item[field] !== 'string'
         && !(item[field] === undefined && optionalFields.includes(field)))
       || !item.name.trim() || !statuses.includes(item.status)
-      || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
+      || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !priorities.includes(item.priority)
       || ['followup','interactionDate','relationReminder'].some(field => item[field] && !/^\d{4}-\d{2}-\d{2}$/.test(item[field]))
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
@@ -321,6 +334,9 @@ function validated(data) {
       .replace(/^Visio réalisée(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous réalisé')
       .replace(/^Visio prévue(?= · \d{4}-\d{2}-\d{2}$)/gm, 'Rendez-vous prévu');
     record.postDate = typeof item.postDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.postDate) ? item.postDate : '';
+    if (item.automaticRelationReminder === true && record.relationReminder && record.interactionDate) {
+      record.automaticRelationReminder = true;
+    }
     return record;
   });
 }
@@ -484,7 +500,7 @@ function render() {
     && (!stageFilter || getStage(item) === Number(stageFilter))
     && normalize(fields.map(field => item[field]).join(' ')).includes(query))
     .sort((a,b) => Number(Boolean(isDue(b) || relationReminderDue(b))) - Number(Boolean(isDue(a) || relationReminderDue(a)))
-      || Number(b.priority === 'Haute') - Number(a.priority === 'Haute'));
+      || priorities.indexOf(a.priority) - priorities.indexOf(b.priority));
   const list = byId('list');
   list.replaceChildren();
   list.classList.toggle('board', boardMode && visible.length > 0);
@@ -513,10 +529,11 @@ function render() {
   }
   for (const item of visible) {
     const card = element('article', '', 'panel prospect');
+    card.dataset.priority = item.priority;
     const heading = element('div', '', 'row between');
     const tags = element('div', '', 'row');
     tags.append(element('span', item.status, 'tag'));
-    if (item.priority === 'Haute') tags.append(element('span', 'Priorité haute', 'tag urgent'));
+    tags.append(element('span', 'Priorité ' + item.priority.toLowerCase(), 'tag priority-tag'));
     heading.append(element('h3', item.name), tags);
     const actions = element('div', '', 'actions');
     const edit = element('button', 'Modifier');
@@ -860,7 +877,9 @@ function show(view) {
 }
 function suggestRelationReminder() {
   const interaction = form.elements.interactionDate.value;
-  form.elements.relationReminder.value = interaction ? calendarDate(interaction, relationDelay) : '';
+  const delay = relationDelays[form.elements.priority.value];
+  form.elements.relationReminder.value = interaction ? calendarDate(interaction, delay) : '';
+  automaticRelationReminder = Boolean(interaction);
 }
 function calendarDate(value, days) {
   const date = new Date(value + 'T00:00:00Z');
@@ -878,30 +897,42 @@ function openInteractionEditor(item) {
   suggestRelationReminder();
   form.elements.interactionDate.focus();
 }
+const relationSettings = byId('relation-settings');
 try {
-  const savedDelay = Number(localStorage.getItem(relationDelayKey));
-  if (Number.isInteger(savedDelay) && savedDelay >= 1 && savedDelay <= 365) relationDelay = savedDelay;
+  const savedDelays = JSON.parse(localStorage.getItem(relationDelayKey) || '{}');
+  for (const priority of priorities) {
+    const value = savedDelays?.[priority];
+    if (Number.isInteger(value) && value >= 1 && value <= 365) relationDelays[priority] = value;
+  }
 } catch {}
-byId('relation-delay').value = relationDelay;
-byId('relation-settings').addEventListener('submit', event => {
+for (const priority of priorities) relationSettings.elements[priority].value = relationDelays[priority];
+relationSettings.addEventListener('submit', event => {
   event.preventDefault();
-  const input = byId('relation-delay');
+  const next = Object.fromEntries(priorities.map(priority => [priority, relationSettings.elements[priority].valueAsNumber]));
   try {
-    localStorage.setItem(relationDelayKey, input.value);
-    relationDelay = input.valueAsNumber;
-    byId('relation-settings-feedback').textContent = 'Délai enregistré sur cet appareil.';
+    localStorage.setItem(relationDelayKey, JSON.stringify(next));
+    relationDelays = next;
+    byId('relation-settings-feedback').textContent = 'Délais enregistrés sur cet appareil.';
   } catch {
-    byId('relation-settings-feedback').textContent = 'Impossible d’enregistrer le délai sur cet appareil.';
+    byId('relation-settings-feedback').textContent = 'Impossible d’enregistrer les délais sur cet appareil.';
   }
 });
 form.elements.interactionDate.addEventListener('input', suggestRelationReminder);
-byId('clear-relation-reminder').addEventListener('click', () => { form.elements.relationReminder.value = ''; });
+form.elements.priority.addEventListener('change', () => {
+  if (automaticRelationReminder) suggestRelationReminder();
+});
+form.elements.relationReminder.addEventListener('input', () => { automaticRelationReminder = false; });
+byId('clear-relation-reminder').addEventListener('click', () => {
+  form.elements.relationReminder.value = '';
+  automaticRelationReminder = false;
+});
 
 function openEditor(item, source = '') {
   editing = item?.id ?? null;
   editingSnapshot = item ? JSON.stringify(item) : null;
   form.reset();
   interactionOnly = false;
+  automaticRelationReminder = item?.automaticRelationReminder === true;
   form.classList.remove('interaction-only');
   recordedStep = null;
   form.elements.eventDate.required = false;
@@ -997,6 +1028,7 @@ form.addEventListener('submit', async event => {
   const item = interactionOnly
     ? { ...prospects.find(record => record.id === editing), ...Object.fromEntries(interactionFields.map(field => [field, values[field]])) }
     : {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
+  item.automaticRelationReminder = automaticRelationReminder;
   try {
     guardEditor();
     const next = editing ? prospects.map(old => old.id === editing ? item : old) : [item, ...prospects];
