@@ -40,7 +40,13 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
 <h1 id="dashboard-title">Tableau de bord</h1>
 <div class="metrics"><div class="metric"><strong id="total">0</strong><span>Prospects suivis</span></div><div class="metric"><strong id="completed-meetings">0</strong><span>Rendez-vous réalisés</span></div><div class="metric"><strong id="won-clients">0</strong><span>Clients gagnés</span></div></div>
-<div class="panel"><h2>Indicateurs de prospection</h2><div id="kpi" class="metrics"></div></div>
+<div class="panel">
+  <h2>Indicateurs de prospection</h2>
+  <h3 class="section-gap small">Historique des prises de contact</h3>
+  <div id="kpi" class="metrics"></div>
+  <h3 class="section-gap small">Étapes actuelles</h3>
+  <div id="current-stages" class="metrics"></div>
+</div>
 <div class="panel"><h2>Taux de conversion</h2><div id="conversion-rates" class="metrics"></div></div>
 </section>
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
@@ -487,12 +493,7 @@ function render() {
   const channel = byId('filter-channel').value;
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
-  renderKpi({
-    reviewCount, relationDue: relationDueCount, invitationDue,
-    relationships: activeProspects.filter(item => getStage(item) === relationshipStage).length,
-    conversations: activeProspects.filter(item => getStage(item) === discussionStage).length,
-    planned: activeProspects.filter(item => getStage(item) === plannedMeetingStage).length
-  });
+  renderKpi(activeProspects);
   renderPostMeeting();
   const visible = activeProspects.filter(item => (!dueFilter || (dueFilter === 'invitation' ? invitationFollowup(item) && isDue(item)
     : needsReview(item) || relationDue(item)))
@@ -750,7 +751,7 @@ function addStageAction(actions, item, label, stage, date = '', status = item.st
   });
   actions.append(button);
 }
-function renderKpi({reviewCount, relationDue, invitationDue, relationships, conversations, planned}) {
+function renderKpi(activeProspects) {
   const count = test => prospects.filter(item => test.test(item.notes)).length;
   const intro = /^(intro · fait|\d{4}-\d{2}-\d{2} · (?:Message d’intro envoyé|Remerciement de connexion envoyé))/m;
   const accepted = /^(intro · fait|invitation · fait|\d{4}-\d{2}-\d{2} · (Connexion acceptée|Message d’intro envoyé|Remerciement de connexion envoyé))/m;
@@ -765,15 +766,14 @@ function renderKpi({reviewCount, relationDue, invitationDue, relationships, conv
   renderMetrics('kpi', [
     [requests, 'Demandes de connexion envoyées'],
     [connections.length, 'Connexions acceptées confirmées'],
-    [count(intro), 'Remerciements ou intros envoyés'],
-    [relationships, 'Liens à développer'],
-    [conversations, 'Discussions engagées'],
-    [count(invitationLog), 'Invitations à échanger envoyées'],
-    [planned, 'Rendez-vous planifiés'],
-    [reviewCount, 'Remerciements sans invitation à réexaminer'],
-    [relationDue, 'Rappels relationnels à traiter'],
-    [invitationDue, 'Relances d’invitation à faire'],
-    [prospects.filter(item => invitationLog.test(item.notes) && /^(relance(?: 2)? · fait|\d{4}-\d{2}-\d{2} · Relance [1-5] envoyée)/m.test(item.notes)).length, 'Invitations relancées']
+    [count(intro), 'Remerciements ou intros envoyés']
+  ]);
+  const relationships = activeProspects.filter(item => getStage(item) === relationshipStage);
+  const acceptedInRelationships = relationships.filter(item => accepted.test(item.notes)).length;
+  renderMetrics('current-stages', [
+    [relationships.length, 'Liens à développer', 'Dont ' + acceptedInRelationships
+      + (acceptedInRelationships === 1 ? ' connexion acceptée' : ' connexions acceptées')],
+    [activeProspects.filter(item => getStage(item) === discussionStage).length, 'Discussions engagées']
   ]);
   const format = new Intl.NumberFormat('fr-FR', {style:'percent', maximumFractionDigits:1});
   const rate = (numerator, denominator, label, base) => [
