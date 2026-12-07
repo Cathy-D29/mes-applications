@@ -25,6 +25,8 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .dashboard{margin-bottom:20px}.dashboard .panel h2{font:700 1rem/1.4 system-ui,sans-serif}.dashboard .panel .metrics{margin-bottom:0}
 .sync-footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--line);font-size:.875rem;color:var(--muted);overflow-wrap:anywhere}
 .sync-footer button{padding:6px 10px}.sync-footer .feedback{min-height:0;margin:6px 0 0}.sync-footer .feedback:empty{margin:0}
+.relation-settings{margin-top:24px}.relation-settings input{width:7rem}
+.interaction-only .form-grid> :not(.interaction-field){display:none}
 </style>
 </head>
 <body>
@@ -84,6 +86,14 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 </section>
 <section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
 <p id="feedback" class="feedback" role="status"></p>
+<details class="relation-settings">
+  <summary>Paramètres</summary>
+  <form id="relation-settings" class="actions section-gap">
+    <label>Délai de suivi relationnel (jours calendaires)<input id="relation-delay" type="number" min="1" max="365" value="7" required></label>
+    <button type="submit">Enregistrer le délai</button>
+    <span id="relation-settings-feedback" class="muted small" role="status"></span>
+  </form>
+</details>
 <footer id="sync-panel" class="sync-footer" hidden aria-label="Synchronisation des fiches">
   <div class="row between"><strong id="sync-status" role="status">Synchronisation</strong><div class="actions">
     <button id="sync-login" class="primary">Se connecter avec Google</button>
@@ -110,6 +120,10 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label id="post-date" hidden>Date du rappel après rendez-vous<input name="postDate" type="date"></label>
 <label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
+<label class="interaction-field">Date de la dernière interaction<input name="interactionDate" type="date"></label>
+<label class="interaction-field">Type d’interaction<select name="interactionType"><option value="">Choisir un type</option><option>Message privé</option><option>Commentaire sur une publication</option><option>Réaction</option><option>Réponse à une story</option><option>Autre échange</option></select></label>
+<label class="interaction-field wide">Date du rappel relationnel<input name="relationReminder" type="date"></label>
+<div class="interaction-field wide actions"><button type="button" id="clear-relation-reminder">Effacer le rappel relationnel</button></div>
 <label class="wide">Infos à retenir<textarea name="keyInfo" rows="3" placeholder="Tutoiement, fonction, réseau, région ou intérêts communs…"></textarea></label>
 <label class="wide">Dernier échange<textarea name="lastExchange" rows="3" placeholder="Résumé de votre dernière conversation"></textarea></label>
 <label class="wide">Prochaine action<input name="action" maxlength="500" placeholder="Poser une question sur le suivi des inscriptions"></label>
@@ -188,7 +202,9 @@ const completionLabels = [
 const invitationLog = /^(?:invitation · fait(?: · .*)?|\d{4}-\d{2}-\d{2} · Invitation (?:à échanger )?envoyée)$/m;
 const key = 'carnet-obm-v1';
 const optionalInfoFields = [['keyInfo','Infos à retenir'], ['lastExchange','Dernier échange']];
-const fields = ['name','niche','channel','status','profile','source','priority','followup','notes', ...optionalInfoFields.map(([field]) => field), 'action'];
+const interactionFields = ['interactionDate','interactionType','relationReminder'];
+const optionalFields = [...optionalInfoFields.map(([field]) => field), ...interactionFields];
+const fields = ['name','niche','channel','status','profile','source','priority','followup','notes', ...optionalFields, 'action'];
 const byId = id => document.getElementById(id);
 const form = byId('form');
 const editor = byId('editor');
@@ -196,6 +212,9 @@ const feedback = byId('feedback');
 let prospects = [];
 let editing = null;
 let editingSnapshot = null;
+let interactionOnly = false;
+const relationDelayKey = 'carnet-obm-relation-delay';
+let relationDelay = 7;
 let recordedStep = null;
 let dueFilter = '';
 let boardMode = true;
@@ -280,10 +299,10 @@ function validated(data) {
   return data.map(item => {
     if (!item || typeof item.id !== 'string' || !item.id || ids.has(item.id)
       || fields.some(field => typeof item[field] !== 'string'
-        && !(item[field] === undefined && optionalInfoFields.some(([optional]) => optional === field)))
+        && !(item[field] === undefined && optionalFields.includes(field)))
       || !item.name.trim() || !statuses.includes(item.status)
       || !['LinkedIn','Instagram','Site web','À préciser'].includes(item.channel) || !['Normale','Haute'].includes(item.priority)
-      || (item.followup && !/^\d{4}-\d{2}-\d{2}$/.test(item.followup))
+      || ['followup','interactionDate','relationReminder'].some(field => item[field] && !/^\d{4}-\d{2}-\d{2}$/.test(item[field]))
       || (item.profile && !validUrl(item.profile))) throw Error('Une fiche contient des données invalides.');
     ids.add(item.id);
     const record = Object.fromEntries(['id', ...fields].map(field => [field, item[field] ?? '']));
@@ -423,6 +442,13 @@ function isDue(item) {
   const deadline = prospectDeadline(item);
   return deadline && deadline <= today() && ![finishedStage, cancelledStage].includes(storedStage(item));
 }
+function relationReminderDue(item) {
+  return Boolean(item.relationReminder && item.relationReminder <= today()
+    && ![finishedStage, cancelledStage].includes(storedStage(item)));
+}
+function relationDue(item) {
+  return relationReminderDue(item) || (!invitationFollowup(item) && isDue(item));
+}
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
@@ -432,10 +458,10 @@ function render() {
   const activeProspects = prospects.filter(item => !meetingDate(item));
   reminderDay = today();
   const reviewCount = activeProspects.filter(needsReview).length;
-  const relationDue = activeProspects.filter(item => !invitationFollowup(item) && isDue(item)).length;
+  const relationDueCount = activeProspects.filter(relationDue).length;
   const invitationDue = activeProspects.filter(item => invitationFollowup(item) && isDue(item)).length;
   const reminders = [
-    relationDue ? relationDue + ' rappel(s) de suivi relationnel' : '',
+    relationDueCount ? relationDueCount + ' rappel(s) de suivi relationnel' : '',
     invitationDue ? invitationDue + ' relance(s) d’invitation à faire' : '',
     reviewCount ? reviewCount + ' fiche(s) sans invitation à réexaminer' : ''
   ].filter(Boolean);
@@ -446,18 +472,18 @@ function render() {
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
   renderKpi({
-    reviewCount, relationDue, invitationDue,
+    reviewCount, relationDue: relationDueCount, invitationDue,
     relationships: activeProspects.filter(item => getStage(item) === relationshipStage).length,
     conversations: activeProspects.filter(item => getStage(item) === discussionStage).length,
     planned: activeProspects.filter(item => getStage(item) === plannedMeetingStage).length
   });
   renderPostMeeting();
   const visible = activeProspects.filter(item => (!dueFilter || (dueFilter === 'invitation' ? invitationFollowup(item) && isDue(item)
-    : needsReview(item) || (!invitationFollowup(item) && isDue(item))))
+    : needsReview(item) || relationDue(item)))
     && (!channel || channel === item.channel) && (!status || status === item.status)
     && (!stageFilter || getStage(item) === Number(stageFilter))
     && normalize(fields.map(field => item[field]).join(' ')).includes(query))
-    .sort((a,b) => Number(Boolean(isDue(b))) - Number(Boolean(isDue(a)))
+    .sort((a,b) => Number(Boolean(isDue(b) || relationReminderDue(b))) - Number(Boolean(isDue(a) || relationReminderDue(a)))
       || Number(b.priority === 'Haute') - Number(a.priority === 'Haute'));
   const list = byId('list');
   list.replaceChildren();
@@ -519,7 +545,22 @@ function render() {
       line.append(element('span', (storedStage(item) === plannedMeetingStage ? 'Rendez-vous le ' : 'Rappel le ') + date, isDue(item) ? 'tag urgent' : 'tag'));
       card.append(line);
     }
+    if (item.interactionDate) {
+      const detail = 'Dernière interaction le ' + displayDate(item.interactionDate)
+        + (item.interactionType ? ' · ' + item.interactionType : '');
+      card.append(element('p', detail, 'muted small'));
+    }
     const stage = getStage(item);
+    if (![finishedStage, cancelledStage].includes(stage)) {
+      if (item.relationReminder) {
+        const reminder = element('p');
+        reminder.append(element('span', 'Rappel relationnel le ' + displayDate(item.relationReminder), relationReminderDue(item) ? 'tag urgent' : 'tag'));
+        card.append(reminder);
+      }
+      const interaction = element('button', 'Noter une interaction');
+      interaction.addEventListener('click', () => openInteractionEditor(item));
+      actions.append(interaction);
+    }
     if (item.channel === 'LinkedIn' && stage === 0) card.append(element('p', 'Briskine : conn1 (réseau commun) ou conn2 (profil suggéré).', 'muted small'));
     if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion.', 'muted small'));
     const completion = completionLabels[stage];
@@ -817,10 +858,51 @@ function show(view) {
   }
   if (view === 'suivi') sizeTopScroll();
 }
+function suggestRelationReminder() {
+  const interaction = form.elements.interactionDate.value;
+  form.elements.relationReminder.value = interaction ? calendarDate(interaction, relationDelay) : '';
+}
+function calendarDate(value, days) {
+  const date = new Date(value + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+function openInteractionEditor(item) {
+  openEditor(item);
+  interactionOnly = true;
+  form.classList.add('interaction-only');
+  byId('delete').hidden = true;
+  byId('editor-title').textContent = 'Noter une interaction · ' + item.name;
+  form.elements.interactionDate.value = today();
+  form.elements.interactionType.value = '';
+  suggestRelationReminder();
+  form.elements.interactionDate.focus();
+}
+try {
+  const savedDelay = Number(localStorage.getItem(relationDelayKey));
+  if (Number.isInteger(savedDelay) && savedDelay >= 1 && savedDelay <= 365) relationDelay = savedDelay;
+} catch {}
+byId('relation-delay').value = relationDelay;
+byId('relation-settings').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = byId('relation-delay');
+  try {
+    localStorage.setItem(relationDelayKey, input.value);
+    relationDelay = input.valueAsNumber;
+    byId('relation-settings-feedback').textContent = 'Délai enregistré sur cet appareil.';
+  } catch {
+    byId('relation-settings-feedback').textContent = 'Impossible d’enregistrer le délai sur cet appareil.';
+  }
+});
+form.elements.interactionDate.addEventListener('input', suggestRelationReminder);
+byId('clear-relation-reminder').addEventListener('click', () => { form.elements.relationReminder.value = ''; });
+
 function openEditor(item, source = '') {
   editing = item?.id ?? null;
   editingSnapshot = item ? JSON.stringify(item) : null;
   form.reset();
+  interactionOnly = false;
+  form.classList.remove('interaction-only');
   recordedStep = null;
   form.elements.eventDate.required = false;
   form.elements.followup.required = false;
@@ -869,7 +951,7 @@ byId('open-post-reminders').addEventListener('click', () => {
 byId('open-reminders').addEventListener('click', () => {
   byId('search').value = byId('filter-channel').value = byId('filter-status').value = byId('filter-stage').value = '';
   show('suivi');
-  setDueFilter(prospects.some(needsReview) || prospects.some(item => !meetingDate(item) && !invitationFollowup(item) && isDue(item)) ? 'relation' : 'invitation');
+  setDueFilter(prospects.some(needsReview) || prospects.some(item => !meetingDate(item) && relationDue(item)) ? 'relation' : 'invitation');
 });
 function refreshReminderDay() {
   if (reminderDay !== today()) render();
@@ -912,7 +994,9 @@ form.addEventListener('submit', async event => {
     byId('form-feedback').textContent = 'Consigne d’abord une invitation envoyée pour utiliser les étapes de relance.';
     return;
   }
-  const item = {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
+  const item = interactionOnly
+    ? { ...prospects.find(record => record.id === editing), ...Object.fromEntries(interactionFields.map(field => [field, values[field]])) }
+    : {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
   try {
     guardEditor();
     const next = editing ? prospects.map(old => old.id === editing ? item : old) : [item, ...prospects];
