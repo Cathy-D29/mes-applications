@@ -52,8 +52,14 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
-<p class="muted section-gap">Sélection vérifiée le 3 décembre 2026. Chaque fiche part d’une offre publiée et propose une question à poser. Vérifie la date de la prochaine session sur le profil avant d’écrire.</p>
-<div class="filters"><select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option></select></div>
+<p class="muted section-gap">Les suggestions viennent d’offres publiques et de l’annuaire de la Team Pastèques. Les profils déjà dans ton carnet sont écartés.</p>
+<div class="filters">
+<select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option><option>Gestion des émotions</option><option>Bien-être</option></select>
+<select id="lead-channel" aria-label="Réseau des prospects repérés"><option value="">Tous les réseaux</option><option>LinkedIn</option><option>Instagram</option></select>
+<button type="button" class="primary" id="refresh-leads">Chercher de nouveaux profils</button>
+<a id="extend-lead-search" class="button" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Élargir la recherche ↗</a>
+</div>
+<p id="lead-feedback" class="feedback" role="status"></p>
 <div id="lead-list"></div>
 </section>
 <section id="suivi" hidden>
@@ -821,41 +827,144 @@ byId('board-next').addEventListener('click', () => moveBoard(1));
 boardPosition.addEventListener('input', () => { board.scrollLeft = boardPosition.valueAsNumber; });
 board.addEventListener('scroll', updateTopScroll);
 window.addEventListener('resize', sizeTopScroll);
+const extraLeads = [
+  {
+    name: 'Amandine Ruas', niche: 'Confiance en soi',
+    profiles: ['https://www.linkedin.com/in/amandine-ruas', 'https://www.instagram.com/amandineruas_coaching/'],
+    offer: 'https://www.amandineruas.fr/coaching-collectif-et-ateliers',
+    signal: 'Présente des ateliers sur mesure et des formats collectifs sur la confiance en soi et les émotions. Vérifie les prochaines dates.'
+  },
+  {
+    name: 'Ida Jossin · The Confidences', niche: 'Confiance en soi',
+    profiles: ['https://www.linkedin.com/in/ida-j-965b77237/', 'https://www.instagram.com/confiden_ces/'],
+    offer: 'https://theconfidences.com/',
+    signal: 'Présente trois formats : accompagnement individuel, ateliers en petit groupe et programme.'
+  },
+  {
+    name: 'Cyriane Verteneuille', niche: 'Gestion des émotions',
+    profiles: ['https://fr.linkedin.com/in/cyriane-verteneuille-66ba34172'],
+    offer: 'https://www.cyrianeverteneuille.fr/',
+    signal: 'Présente des accompagnements sur le stress, les émotions et la confiance en soi à La Seyne-sur-Mer.'
+  }
+].flatMap(({profiles, ...lead}) => profiles.map(profile => ({...lead, profile})));
+const directoryUrl = 'https://teampasteques.fr/nos-pasteques/';
+const directoryApi = 'https://teampasteques.fr/wp-json/wp/v2/pages/326?_fields=content';
+let directoryLeads = [];
+let discoveryBatch = leads;
+const shownProfiles = new Set(leads.map(lead => profileKey(lead.profile)));
+
 function profileKey(value) {
   try {
     const url = new URL(value);
-    return url.hostname.endsWith('.linkedin.com')
-      ? url.pathname.toLowerCase().replace(/\/$/, '')
-      : (url.hostname + url.pathname).toLowerCase().replace(/\/$/, '');
+    const host = url.hostname.replace(/^www\./, '');
+    const site = host === 'linkedin.com' || host.endsWith('.linkedin.com') ? 'linkedin.com' : host;
+    return (site + url.pathname).toLowerCase().replace(/\/$/, '');
   } catch { return ''; }
 }
-function renderLeads() {
+function leadChannel(profile) {
+  return profileKey(profile).startsWith('instagram.com/') ? 'Instagram' : 'LinkedIn';
+}
+function leadName(name) {
+  return normalize(name.split(' · ')[0].trim()).replace(/[^a-z0-9]/g, '');
+}
+function isTrackedLead(lead) {
+  return prospects.some(item => (lead.profile && profileKey(item.profile) === profileKey(lead.profile))
+    || leadName(item.name) === leadName(lead.name));
+}
+function discoveryMatches(lead) {
   const niche = byId('lead-niche').value;
-  renderLeadCards(byId('lead-list'), leads.filter(item => !niche || item.niche === niche));
+  const channel = byId('lead-channel').value;
+  return (!niche || lead.niche === niche) && (!channel || leadChannel(lead.profile) === channel) && !isTrackedLead(lead);
+}
+function getDiscoveryBatch(onlyNew) {
+  const pool = [...directoryLeads, ...extraLeads, ...localLeads.filter(lead => lead.profile), ...leads];
+  const selected = new Set();
+  return pool.filter(lead => {
+    const name = leadName(lead.name);
+    if (!discoveryMatches(lead) || selected.has(name) || (onlyNew && shownProfiles.has(profileKey(lead.profile)))) return false;
+    selected.add(name);
+    return true;
+  }).slice(0, 3);
+}
+function renderLeads() {
+  renderLeadCards(byId('lead-list'), discoveryBatch.filter(discoveryMatches));
+}
+function directoryCandidates(html) {
+  const candidates = [];
+  for (const section of html.split('[et_pb_blurb title=').slice(1)) {
+    const fragment = document.createElement('template');
+    fragment.innerHTML = section;
+    const raw = fragment.content.textContent;
+    const name = raw.match(/^\s*["“»]([^"”»″]+)/u)?.[1]?.trim();
+    const profession = fragment.content.querySelector('strong')?.textContent.trim();
+    if (!name || !profession || !/coach|sophrolog|kinesiolog|bien.etre|gestion du stress|confiance en soi/i.test(normalize(profession))) continue;
+    const profiles = raw.match(/https?:\/\/(?:[\w-]+\.)?(?:linkedin\.com\/in\/[\p{L}\p{N}%_.-]+|instagram\.com\/[\w.]+)/gu) || [];
+    const displayName = name.replace(/(^|[ -])\p{Ll}/gu, part => part.toUpperCase());
+    for (const profile of new Set(profiles)) {
+      candidates.push({name:displayName, niche:'Bien-être', city:'Réseau toulonnais', profile,
+        offer:directoryUrl, signal:'Activité annoncée dans l’annuaire Team Pastèques : ' + profession + '.', directory:true});
+    }
+  }
+  return candidates;
+}
+async function refreshDiscovery() {
+  const button = byId('refresh-leads');
+  const message = byId('lead-feedback');
+  button.disabled = true;
+  message.textContent = 'Consultation de l’annuaire public…';
+  let sourceAvailable = true;
+  try {
+    const response = await fetch(directoryApi, {cache:'no-store', signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw Error('Annuaire indisponible');
+    const page = await response.json();
+    if (typeof page.content?.rendered !== 'string') throw Error('Format d’annuaire invalide');
+    directoryLeads = directoryCandidates(page.content.rendered);
+  } catch {
+    sourceAvailable = false;
+  } finally {
+    button.disabled = false;
+  }
+  const next = getDiscoveryBatch(true);
+  if (next.length) {
+    discoveryBatch = next;
+    for (const lead of next) shownProfiles.add(profileKey(lead.profile));
+  }
+  renderLeads();
+  const result = next.length === 1 ? '1 nouvelle suggestion.' : next.length + ' nouvelles suggestions.';
+  message.textContent = (next.length ? result : 'Aucune nouvelle suggestion pour ces filtres. Tu peux élargir la recherche.')
+    + (sourceAvailable ? '' : ' L’annuaire est momentanément indisponible.');
+}
+function changeDiscoveryFilters() {
+  discoveryBatch = getDiscoveryBatch(false);
+  for (const lead of discoveryBatch) shownProfiles.add(profileKey(lead.profile));
+  const niche = byId('lead-niche').value || 'coaching bien-être';
+  const channel = byId('lead-channel').value;
+  const scope = channel === 'Instagram' ? 'site:instagram.com' : channel === 'LinkedIn' ? 'site:linkedin.com/in' : '(site:linkedin.com/in OR site:instagram.com)';
+  byId('extend-lead-search').href = 'https://www.google.com/search?q=' + encodeURIComponent(scope + ' "' + niche + '" coach atelier France');
+  byId('lead-feedback').textContent = discoveryBatch.length ? '' : 'Essaie de chercher de nouveaux profils ou d’élargir la recherche.';
+  renderLeads();
 }
 function renderLeadCards(list, entries) {
   list.replaceChildren();
   for (const lead of entries) {
     const card = element('article', '', 'panel lead');
     const actions = element('div', '', 'actions');
-    const exists = prospects.some(item => lead.profile
-      ? profileKey(item.profile) === profileKey(lead.profile)
-      : normalize(item.name) === normalize(lead.name));
+    const exists = isTrackedLead(lead);
     const add = element('button', exists ? 'Déjà dans Mes prospects' : 'Ajouter à Mes prospects', 'primary');
     add.disabled = exists;
     add.addEventListener('click', () => {
       openEditor(null, lead.offer);
       for (const field of ['name','niche','profile']) form.elements[field].value = lead[field] ?? '';
+      form.elements.channel.value = lead.profile ? leadChannel(lead.profile) : 'Site web';
       if (!lead.profile) {
-        form.elements.channel.value = 'Site web';
         form.elements.profile.value = lead.offer;
       }
       form.elements.notes.value = [lead.city, lead.signal].filter(Boolean).join(' · ');
       form.elements.action.value = lead.question ?? '';
       form.elements.status.value = 'À qualifier';
     });
-    actions.append(link('Voir l’offre ↗', lead.offer));
-    if (lead.profile) actions.append(link('Voir le profil LinkedIn ↗', lead.profile));
+    actions.append(link(lead.directory ? 'Voir l’annuaire ↗' : 'Voir l’offre ↗', lead.offer));
+    if (lead.profile) actions.append(link('Voir le profil ' + leadChannel(lead.profile) + ' ↗', lead.profile));
     actions.append(add);
     card.append(element('h3', lead.name), element('span', [lead.city, lead.niche].filter(Boolean).join(' · '), 'tag section-gap'),
       element('p', lead.signal));
@@ -864,7 +973,9 @@ function renderLeadCards(list, entries) {
     list.append(card);
   }
 }
-byId('lead-niche').addEventListener('change', renderLeads);
+for (const id of ['lead-niche','lead-channel']) byId(id).addEventListener('change', changeDiscoveryFilters);
+byId('refresh-leads').addEventListener('click', refreshDiscovery);
+byId('extend-lead-search').href = 'https://www.google.com/search?q=' + encodeURIComponent('(site:linkedin.com/in OR site:instagram.com) coach bien-être ateliers France');
 function show(view) {
   for (const button of document.querySelectorAll('[data-view]')) {
     const active = button.dataset.view === view;
