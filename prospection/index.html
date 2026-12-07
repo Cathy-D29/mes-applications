@@ -52,15 +52,32 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
-<p class="muted section-gap">Les suggestions viennent d’offres publiques et de l’annuaire de la Team Pastèques. Les profils déjà dans ton carnet sont écartés.</p>
-<div class="filters">
-<select id="lead-niche" aria-label="Filtrer les prospects repérés par spécialité"><option value="">Toutes les spécialités</option><option>Gestion du stress</option><option>Confiance en soi</option><option>Gestion des émotions</option><option>Bien-être</option></select>
-<select id="lead-channel" aria-label="Réseau des prospects repérés"><option value="">Tous les réseaux</option><option>LinkedIn</option><option>Instagram</option></select>
-<button type="button" class="primary" id="refresh-leads">Chercher de nouveaux profils</button>
-<a id="extend-lead-search" class="button" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Élargir la recherche ↗</a>
+<div class="panel section-gap">
+  <h3>Chercher des prospects</h3>
+  <form id="prospect-search" target="_blank" rel="noopener" action="https://www.google.com/search">
+    <div class="form-grid">
+      <label>Activité ou mots-clés<input id="prospect-search-topic" maxlength="160" placeholder="Coach professionnelle, consultant RH, organisme de formation…"></label>
+      <label>Ville ou région <small>Facultatif</small><input id="prospect-search-region" maxlength="120" placeholder="Toulon, Var, France…"></label>
+      <label>Réseau ou source<select id="prospect-search-channel"><option value="">Tous les sites publics</option><option value="linkedin">LinkedIn · Profils</option><option value="linkedin-posts">LinkedIn · Publications</option><option value="instagram">Instagram · Profils</option></select></label>
+      <label>Signal à repérer <small>Facultatif</small><select id="prospect-search-signal"><option value="">Tous les profils</option><option value="programme">Programme ou formation</option><option value="ateliers">Ateliers ou événements</option><option value="lancement">Lancement ou inscriptions</option><option value="equipe">Équipe ou recrutement</option></select></label>
+    </div>
+    <input type="hidden" name="q">
+    <div class="actions"><button type="submit" class="primary">Chercher des profils ↗</button><small class="muted">Les résultats publics s’ouvrent dans Google.</small></div>
+    <p id="prospect-search-feedback" class="feedback" role="status" hidden></p>
+  </form>
 </div>
-<p id="lead-feedback" class="feedback" role="status"></p>
-<div id="lead-list"></div>
+<div class="panel">
+  <h3>Ajouter un profil trouvé</h3>
+  <form id="prospect-link-form" class="section-gap">
+    <label>Lien du profil ou du site<input id="prospect-link" type="url" required maxlength="1000" placeholder="https://…"></label>
+    <div class="actions section-gap"><button type="submit">Préparer la fiche</button></div>
+    <p id="prospect-link-feedback" class="feedback" role="status" hidden></p>
+  </form>
+</div>
+<details id="suggested-profiles" class="panel" hidden>
+  <summary>Suggestions déjà repérées</summary>
+  <div id="lead-list" class="section-gap"></div>
+</details>
 </section>
 <section id="suivi" hidden>
 <div id="reminder" class="panel row between" hidden><strong id="reminder-label" aria-live="polite"></strong><button id="open-reminders">Voir les rappels</button></div>
@@ -847,12 +864,6 @@ const extraLeads = [
     signal: 'Présente des accompagnements sur le stress, les émotions et la confiance en soi à La Seyne-sur-Mer.'
   }
 ].flatMap(({profiles, ...lead}) => profiles.map(profile => ({...lead, profile})));
-const directoryUrl = 'https://teampasteques.fr/nos-pasteques/';
-const directoryApi = 'https://teampasteques.fr/wp-json/wp/v2/pages/326?_fields=content';
-let directoryLeads = [];
-let discoveryBatch = leads;
-const shownProfiles = new Set(leads.map(lead => profileKey(lead.profile)));
-
 function profileKey(value) {
   try {
     const url = new URL(value);
@@ -871,79 +882,68 @@ function isTrackedLead(lead) {
   return prospects.some(item => (lead.profile && profileKey(item.profile) === profileKey(lead.profile))
     || leadName(item.name) === leadName(lead.name));
 }
-function discoveryMatches(lead) {
-  const niche = byId('lead-niche').value;
-  const channel = byId('lead-channel').value;
-  return (!niche || lead.niche === niche) && (!channel || leadChannel(lead.profile) === channel) && !isTrackedLead(lead);
-}
-function getDiscoveryBatch(onlyNew) {
-  const pool = [...directoryLeads, ...extraLeads, ...localLeads.filter(lead => lead.profile), ...leads];
-  const selected = new Set();
-  return pool.filter(lead => {
-    const name = leadName(lead.name);
-    if (!discoveryMatches(lead) || selected.has(name) || (onlyNew && shownProfiles.has(profileKey(lead.profile)))) return false;
-    selected.add(name);
-    return true;
-  }).slice(0, 3);
-}
 function renderLeads() {
-  renderLeadCards(byId('lead-list'), discoveryBatch.filter(discoveryMatches));
+  const available = [...leads, ...extraLeads.filter(lead => leadChannel(lead.profile) === 'LinkedIn')]
+    .filter(lead => !isTrackedLead(lead));
+  byId('suggested-profiles').hidden = !available.length;
+  renderLeadCards(byId('lead-list'), available);
 }
-function directoryCandidates(html) {
-  const candidates = [];
-  for (const section of html.split('[et_pb_blurb title=').slice(1)) {
-    const fragment = document.createElement('template');
-    fragment.innerHTML = section;
-    const raw = fragment.content.textContent;
-    const name = raw.match(/^\s*["“»]([^"”»″]+)/u)?.[1]?.trim();
-    const profession = fragment.content.querySelector('strong')?.textContent.trim();
-    if (!name || !profession || !/coach|sophrolog|kinesiolog|bien.etre|gestion du stress|confiance en soi/i.test(normalize(profession))) continue;
-    const profiles = raw.match(/https?:\/\/(?:[\w-]+\.)?(?:linkedin\.com\/in\/[\p{L}\p{N}%_.-]+|instagram\.com\/[\w.]+)/gu) || [];
-    const displayName = name.replace(/(^|[ -])\p{Ll}/gu, part => part.toUpperCase());
-    for (const profile of new Set(profiles)) {
-      candidates.push({name:displayName, niche:'Bien-être', city:'Réseau toulonnais', profile,
-        offer:directoryUrl, signal:'Activité annoncée dans l’annuaire Team Pastèques : ' + profession + '.', directory:true});
-    }
+const searchScopes = {
+  linkedin: 'site:linkedin.com/in',
+  'linkedin-posts': 'site:linkedin.com/posts',
+  instagram: 'site:instagram.com -inurl:/p/ -inurl:/reel/ -inurl:/explore/'
+};
+const searchSignals = {
+  programme: '("programme" OR "formation" OR "accompagnement collectif")',
+  ateliers: '("atelier" OR "événement" OR "webinaire")',
+  lancement: '("lancement" OR "ouverture des inscriptions")',
+  equipe: '("équipe" OR "nous recrutons" OR "collaboration")'
+};
+function publicSearchQuery() {
+  const topic = byId('prospect-search-topic').value.trim();
+  const region = byId('prospect-search-region').value.trim();
+  const signal = searchSignals[byId('prospect-search-signal').value];
+  if (!topic && !region && !signal) return '';
+  const scope = searchScopes[byId('prospect-search-channel').value];
+  return [scope, topic, region, signal].filter(Boolean).join(' ');
+}
+const prospectSearch = byId('prospect-search');
+prospectSearch.addEventListener('submit', event => {
+  const query = publicSearchQuery();
+  const feedback = byId('prospect-search-feedback');
+  feedback.hidden = Boolean(query);
+  if (!query) {
+    event.preventDefault();
+    feedback.textContent = 'Saisis une activité, une zone ou un signal pour lancer la recherche.';
+    byId('prospect-search-topic').focus();
+    return;
   }
-  return candidates;
-}
-async function refreshDiscovery() {
-  const button = byId('refresh-leads');
-  const message = byId('lead-feedback');
-  button.disabled = true;
-  message.textContent = 'Consultation de l’annuaire public…';
-  let sourceAvailable = true;
-  try {
-    const response = await fetch(directoryApi, {cache:'no-store', signal:AbortSignal.timeout(8000)});
-    if (!response.ok) throw Error('Annuaire indisponible');
-    const page = await response.json();
-    if (typeof page.content?.rendered !== 'string') throw Error('Format d’annuaire invalide');
-    directoryLeads = directoryCandidates(page.content.rendered);
-  } catch {
-    sourceAvailable = false;
-  } finally {
-    button.disabled = false;
+  prospectSearch.elements.q.value = query;
+});
+byId('prospect-link-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const profile = byId('prospect-link').value.trim();
+  const feedback = byId('prospect-link-feedback');
+  feedback.hidden = true;
+  if (!validUrl(profile)) {
+    feedback.textContent = 'Saisis un lien commençant par https:// ou http://.';
+    feedback.hidden = false;
+    return;
   }
-  const next = getDiscoveryBatch(true);
-  if (next.length) {
-    discoveryBatch = next;
-    for (const lead of next) shownProfiles.add(profileKey(lead.profile));
+  const existing = prospects.find(item => profileKey(item.profile) === profileKey(profile));
+  if (existing) {
+    feedback.textContent = 'Ce lien est déjà dans Mes prospects. La fiche existante a été ouverte.';
+    feedback.hidden = false;
+    openEditor(existing);
+    return;
   }
-  renderLeads();
-  const result = next.length === 1 ? '1 nouvelle suggestion.' : next.length + ' nouvelles suggestions.';
-  message.textContent = (next.length ? result : 'Aucune nouvelle suggestion pour ces filtres. Tu peux élargir la recherche.')
-    + (sourceAvailable ? '' : ' L’annuaire est momentanément indisponible.');
-}
-function changeDiscoveryFilters() {
-  discoveryBatch = getDiscoveryBatch(false);
-  for (const lead of discoveryBatch) shownProfiles.add(profileKey(lead.profile));
-  const niche = byId('lead-niche').value || 'coaching bien-être';
-  const channel = byId('lead-channel').value;
-  const scope = channel === 'Instagram' ? 'site:instagram.com' : channel === 'LinkedIn' ? 'site:linkedin.com/in' : '(site:linkedin.com/in OR site:instagram.com)';
-  byId('extend-lead-search').href = 'https://www.google.com/search?q=' + encodeURIComponent(scope + ' "' + niche + '" coach atelier France');
-  byId('lead-feedback').textContent = discoveryBatch.length ? '' : 'Essaie de chercher de nouveaux profils ou d’élargir la recherche.';
-  renderLeads();
-}
+  openEditor(null, 'Recherche de prospects');
+  const key = profileKey(profile);
+  form.elements.profile.value = profile;
+  form.elements.niche.value = byId('prospect-search-topic').value.trim();
+  form.elements.channel.value = key.startsWith('linkedin.com/') ? 'LinkedIn'
+    : key.startsWith('instagram.com/') ? 'Instagram' : 'Site web';
+});
 function renderLeadCards(list, entries) {
   list.replaceChildren();
   for (const lead of entries) {
@@ -963,7 +963,7 @@ function renderLeadCards(list, entries) {
       form.elements.action.value = lead.question ?? '';
       form.elements.status.value = 'À qualifier';
     });
-    actions.append(link(lead.directory ? 'Voir l’annuaire ↗' : 'Voir l’offre ↗', lead.offer));
+    actions.append(link('Voir l’offre ↗', lead.offer));
     if (lead.profile) actions.append(link('Voir le profil ' + leadChannel(lead.profile) + ' ↗', lead.profile));
     actions.append(add);
     card.append(element('h3', lead.name), element('span', [lead.city, lead.niche].filter(Boolean).join(' · '), 'tag section-gap'),
@@ -973,9 +973,6 @@ function renderLeadCards(list, entries) {
     list.append(card);
   }
 }
-for (const id of ['lead-niche','lead-channel']) byId(id).addEventListener('change', changeDiscoveryFilters);
-byId('refresh-leads').addEventListener('click', refreshDiscovery);
-byId('extend-lead-search').href = 'https://www.google.com/search?q=' + encodeURIComponent('(site:linkedin.com/in OR site:instagram.com) coach bien-être ateliers France');
 function show(view) {
   for (const button of document.querySelectorAll('[data-view]')) {
     const active = button.dataset.view === view;
