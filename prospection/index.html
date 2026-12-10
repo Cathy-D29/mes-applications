@@ -32,6 +32,16 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 .priority-tag{background:#F4F4EF;color:var(--ink)}
 [data-priority="Haute"] .priority-tag{background:#FCE4B6}
 [data-priority="Basse"] .priority-tag{background:#E4ECF2}
+.message-card{overflow-wrap:anywhere}
+.message-card .message-body{white-space:pre-wrap;overflow-wrap:anywhere}
+#message-list{display:grid;gap:12px}
+.library-toolbar{margin:16px 0}
+.library-toolbar input{flex:1;min-width:170px}
+.library-toolbar select{width:auto;max-width:100%}
+#categories-panel{margin-bottom:16px}
+#category-list{margin-top:12px}
+#category-list .row{padding-block:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#library-lock{margin-top:12px}
 </style>
 </head>
 <body>
@@ -49,7 +59,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 </div>
 <div class="panel"><h2>Taux de conversion</h2><div id="conversion-rates" class="metrics"></div></div>
 </section>
-<nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button></nav>
+<nav aria-label="Sections"><button data-view="dashboard" aria-current="page">Tableau de bord</button><button data-view="suivi">Mes prospects</button><button data-view="postvisio">Suivi commercial</button><button data-view="decouverte">Prospects repérés</button><button data-view="local">Prospection locale</button><button data-view="sources">Où chercher</button><button data-view="messages">Modèles de messages</button></nav>
 <section id="decouverte" hidden>
 <div class="row between"><h2>Prospects repérés</h2><button data-add>＋ Ajouter manuellement</button></div>
 <div class="filters">
@@ -117,6 +127,27 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="panel"><h3>Explorer les environs sur Google Maps</h3><div class="actions section-gap"><a href="https://www.google.com/maps/search/?api=1&amp;query=coach+gestion+du+stress+La+Seyne-sur-Mer" target="_blank" rel="noopener noreferrer">Gestion du stress à La Seyne ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=ateliers+bien-%C3%AAtre+Toulon" target="_blank" rel="noopener noreferrer">Ateliers bien-être à Toulon ↗</a><a href="https://www.google.com/maps/search/?api=1&amp;query=coach+confiance+en+soi+Six-Fours-les-Plages" target="_blank" rel="noopener noreferrer">Coaching à Six-Fours ↗</a></div></div>
 </section>
 <section id="sources" hidden><h2>Où chercher</h2><p class="muted section-gap">Commence par une niche et une zone. Le catalogue privilégie les sources françaises. Vérifie ensuite les offres et l’activité récente sur le réseau où le coach publie.</p><div class="cards" id="source-cards"></div><div class="panel"><h3>Requêtes à essayer</h3><p><strong>LinkedIn, onglet Publications</strong> · <code>"gestion du stress" "atelier"</code> ou <code>"coaching" "ouverture des inscriptions"</code></p><p><strong>Instagram, recherche de comptes</strong> · <code>coach confiance en soi</code>, <code>coach gestion des émotions</code> ou <code>coach bien-être Lyon</code>. Regarde les bios, liens et publications épinglées.</p></div></section>
+<section id="messages" hidden>
+  <div class="row between"><h2>Modèles de messages</h2><button type="button" class="primary" id="new-message" hidden>＋ Nouveau modèle</button></div>
+  <div id="library-lock" class="panel">
+    <p id="library-connection-status" class="muted">Connecte-toi avec Google pour retrouver tes modèles sur tes appareils.</p>
+    <button type="button" id="library-login" class="section-gap">Se connecter avec Google</button>
+  </div>
+  <div id="library-content" hidden>
+    <div class="actions library-toolbar">
+      <input id="message-search" type="search" aria-label="Rechercher un modèle" placeholder="Rechercher un modèle">
+      <select id="message-category-filter" aria-label="Filtrer par catégorie"></select>
+      <select id="message-network-filter" aria-label="Filtrer les modèles par réseau"><option value="">Tous les réseaux</option><option>LinkedIn</option><option>Instagram</option><option value="both">Les deux</option></select>
+    </div>
+    <details class="panel" id="categories-panel">
+      <summary>Gérer les catégories</summary>
+      <div id="category-list"></div>
+      <button type="button" class="section-gap" id="new-category">＋ Nouvelle catégorie</button>
+    </details>
+    <p id="library-feedback" class="feedback" role="status" hidden></p>
+    <div id="message-list"></div>
+  </div>
+</section>
 <p id="feedback" class="feedback" role="status"></p>
 <details class="relation-settings">
   <summary>Paramètres</summary>
@@ -140,6 +171,27 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
   <p id="sync-error" class="feedback" role="alert"></p>
 </footer>
 </main>
+<dialog id="message-editor" aria-labelledby="message-editor-title">
+  <form id="message-form">
+    <h2 id="message-editor-title">Nouveau modèle</h2>
+    <div class="form-grid">
+      <label class="wide">Titre<input name="title" required maxlength="160"></label>
+      <label>Catégorie<select name="category" required></select></label>
+      <label>Réseau<select name="network"><option value="both">LinkedIn et Instagram</option><option>LinkedIn</option><option>Instagram</option></select></label>
+      <label class="wide">Message<textarea name="body" rows="8" required></textarea></label>
+    </div>
+    <p id="message-form-error" class="feedback" role="alert"></p>
+    <div class="actions"><button type="button" data-close-library="message-editor">Annuler</button><button type="submit" class="primary">Enregistrer le modèle</button></div>
+  </form>
+</dialog>
+<dialog id="category-editor" aria-labelledby="category-editor-title">
+  <form id="category-form">
+    <h2 id="category-editor-title">Nouvelle catégorie</h2>
+    <label class="section-gap">Nom de la catégorie<input name="categoryName" required maxlength="100"></label>
+    <p id="category-form-error" class="feedback" role="alert"></p>
+    <div class="actions"><button type="button" data-close-library="category-editor">Annuler</button><button type="submit" class="primary">Enregistrer la catégorie</button></div>
+  </form>
+</dialog>
 <dialog id="editor" aria-labelledby="editor-title">
 <form id="form">
 <div class="row between"><h2 id="editor-title">Ajouter un prospect</h2><button type="button" id="close" aria-label="Fermer">×</button></div>
@@ -393,6 +445,33 @@ try { prospects = validated(JSON.parse(localStorage.getItem(key) || '[]')); }
 catch { storageReady = false; feedback.textContent = 'Impossible de lire la sauvegarde locale. Les modifications sont suspendues pour préserver les données.'; }
 let syncClient;
 let cloud = null;
+const starterCategories = [
+  ['connection','Invitation de connexion'],
+  ['thanks','Remerciement de connexion'],
+  ['contact','Prise de contact'],
+  ['relationship','Développement du lien'],
+  ['exchange','Invitation à un échange'],
+  ['followup','Relance'],
+  ['checkin','Prise de nouvelles']
+].map(([id, name]) => ({id, name}));
+let library = null;
+function validatedLibrary(value) {
+  if (!value || !Array.isArray(value.categories) || !Array.isArray(value.messages)) {
+    throw Error('Format de bibliothèque invalide.');
+  }
+  const categories = value.categories.map(({id, name}) => ({id, name}));
+  const categoryIds = new Set(categories.map(item => item.id));
+  const messages = value.messages.map(({id, title, body, category, network}) => ({id, title, body, category, network}));
+  const validText = value => typeof value === 'string' && Boolean(value.trim());
+  if (!categories.length || categoryIds.size !== categories.length
+    || categories.some(item => !validText(item.id) || !validText(item.name))
+    || new Set(messages.map(item => item.id)).size !== messages.length
+    || messages.some(item => !validText(item.id) || !validText(item.title) || !validText(item.body)
+      || !categoryIds.has(item.category) || !['LinkedIn','Instagram','both'].includes(item.network))) {
+    throw Error('Une catégorie ou un modèle contient des données invalides.');
+  }
+  return {categories, messages};
+}
 let saving = false;
 function localRecords() {
   return validated(JSON.parse(localStorage.getItem(key) || '[]'));
@@ -407,7 +486,7 @@ function updateSyncPanel() {
     : cloud.revision == null ? 'Chargement du carnet en ligne…'
     : 'Carnet synchronisé · ' + cloud.email;
 }
-async function save(next) {
+async function save(next, nextLibrary = library) {
   if (saving) throw Error('Un enregistrement est en cours.');
   if (cloud) {
     if (cloud.revision == null) throw Error('Attends le chargement du carnet en ligne.');
@@ -415,10 +494,12 @@ async function save(next) {
     saving = true;
     updateSyncPanel();
     try {
-      const revision = await syncClient.write(next, workspace.revision);
+      const backup = nextLibrary ? {version: 2, prospects: next, library: nextLibrary} : next;
+      const revision = await syncClient.write(backup, workspace.revision);
       if (cloud === workspace && revision >= workspace.revision) {
         workspace.revision = revision;
         prospects = next;
+        library = nextLibrary;
       }
     } finally {
       saving = false;
@@ -438,24 +519,36 @@ function guardEditor() {
 }
 async function setupSync() {
   const { connectSynchronization } = await import('./sync.js');
-  const error = issue => { byId('sync-error').textContent = issue.message; };
+  const error = issue => {
+    byId('sync-error').textContent = issue.message;
+    if (!libraryReady()) byId('library-connection-status').textContent = issue.message;
+  };
   syncClient = await connectSynchronization({
     local() {
       if (editor.open) editor.close();
+      closeLibraryEditors();
       cloud = null;
+      library = null;
       prospects = storageReady ? localRecords() : [];
       updateSyncPanel();
       render();
     },
     loading(email) {
       if (editor.open) editor.close();
+      closeLibraryEditors();
+      library = null;
       cloud = { email, revision: null };
       updateSyncPanel();
+      renderLibrary();
     },
-    remote(records, revision) {
+    remote(backup, revision) {
       if (!cloud || (cloud.revision !== null && revision < cloud.revision)) return;
       try {
-        prospects = validated(records);
+        const records = Array.isArray(backup) ? backup : backup.version === 2 ? backup.prospects : null;
+        const next = validated(records);
+        const nextLibrary = Array.isArray(backup) ? null : validatedLibrary(backup.library);
+        prospects = next;
+        library = nextLibrary;
         cloud.revision = revision;
         updateSyncPanel();
         render();
@@ -463,8 +556,12 @@ async function setupSync() {
     },
     error
   });
-  if (!syncClient) return;
+  if (!syncClient) {
+    byId('library-connection-status').textContent = 'Synchronisation indisponible.';
+    return;
+  }
   byId('sync-panel').hidden = false;
+  renderLibrary();
   byId('sync-login').addEventListener('click', async () => {
     byId('sync-error').textContent = '';
     try { await syncClient.signIn(); } catch (issue) { error(issue); }
@@ -516,7 +613,189 @@ function relationDue(item) {
 function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 }
+function currentLibrary() {
+  return library || {categories: starterCategories, messages: []};
+}
+function libraryReady() {
+  return cloud?.revision != null;
+}
+function libraryFeedback(message) {
+  const feedback = byId('library-feedback');
+  feedback.textContent = message;
+  feedback.hidden = !message;
+}
+function closeLibraryEditors() {
+  byId('message-editor').close();
+  byId('category-editor').close();
+  libraryFeedback('');
+}
+function libraryButton(label, action, className) {
+  const button = element('button', label, className);
+  button.type = 'button';
+  button.addEventListener('click', action);
+  return button;
+}
+function renderLibrary() {
+  const ready = libraryReady();
+  byId('new-message').hidden = !ready;
+  byId('library-content').hidden = !ready;
+  byId('library-lock').hidden = ready;
+  byId('library-login').hidden = Boolean(cloud) || !syncClient;
+  if (!ready) {
+    byId('library-connection-status').textContent = cloud ? 'Chargement de tes modèles…'
+      : 'Connecte-toi avec Google pour retrouver tes modèles sur tes appareils.';
+    byId('message-list').replaceChildren();
+    byId('category-list').replaceChildren();
+    return;
+  }
+  const {categories} = currentLibrary();
+  const select = byId('message-category-filter');
+  const selected = select.value;
+  select.replaceChildren(new Option('Toutes les catégories', ''), ...categories.map(({name, id}) => new Option(name, id)));
+  if (categories.some(({id}) => id === selected)) select.value = selected;
+  byId('category-list').replaceChildren(...categories.map(category => {
+    const row = element('div', '', 'row between');
+    const edit = libraryButton('Modifier', () => openCategoryEditor(category));
+    edit.setAttribute('aria-label', 'Modifier la catégorie ' + category.name);
+    row.append(element('span', category.name), edit);
+    return row;
+  }));
+  renderMessageList();
+}
+function renderMessageList() {
+  const {messages, categories} = currentLibrary();
+  const names = new Map(categories.map(({id, name}) => [id, name]));
+  const query = normalize(byId('message-search').value.trim());
+  const category = byId('message-category-filter').value;
+  const network = byId('message-network-filter').value;
+  const filtered = messages.filter(message =>
+    (!category || message.category === category)
+    && (!network || message.network === network || message.network === 'both')
+    && normalize([message.title, names.get(message.category), message.body].join(' ')).includes(query));
+  const list = byId('message-list');
+  if (!filtered.length) {
+    list.replaceChildren(element('p', messages.length ? 'Aucun modèle ne correspond à ta recherche.' : 'Ta bibliothèque est vide. Crée ton premier modèle.', 'muted section-gap'));
+    return;
+  }
+  list.replaceChildren(...filtered.map(message => {
+    const card = element('article', '', 'card message-card');
+    const tags = element('div', '', 'row');
+    tags.append(element('span', names.get(message.category), 'tag'),
+      element('span', message.network === 'both' ? 'LinkedIn et Instagram' : message.network, 'tag'));
+    const actions = element('div', '', 'actions');
+    actions.append(
+      libraryButton('Copier', async () => {
+        try {
+          await navigator.clipboard.writeText(message.body);
+          libraryFeedback('Message copié.');
+        } catch {
+          libraryFeedback('Copie indisponible. Sélectionne le texte du message pour le copier.');
+        }
+      }, 'primary'),
+      libraryButton('Modifier', () => openMessageEditor(message)),
+      libraryButton('Dupliquer', () => openMessageEditor(message, true)),
+      libraryButton('Supprimer', () => deleteMessage(message))
+    );
+    card.append(element('h3', message.title), tags, element('p', message.body, 'message-body'), actions);
+    return card;
+  }));
+}
+const messageForm = byId('message-form');
+const categoryForm = byId('category-form');
+let editingMessage = null;
+let editingCategory = null;
+function openMessageEditor(message, duplicate = false) {
+  editingMessage = duplicate ? null : message;
+  byId('message-editor-title').textContent = duplicate ? 'Dupliquer le modèle' : message ? 'Modifier le modèle' : 'Nouveau modèle';
+  byId('message-form-error').textContent = '';
+  const fields = messageForm.elements;
+  const {categories} = currentLibrary();
+  fields.category.replaceChildren(...categories.map(({name, id}) => new Option(name, id)));
+  fields.category.value = message?.category || byId('message-category-filter').value || categories[0].id;
+  fields.title.value = duplicate ? message.title.slice(0, 152) + ' (copie)' : message?.title || '';
+  fields.network.value = message?.network || 'both';
+  fields.body.value = message?.body || '';
+  byId('message-editor').showModal();
+}
+function openCategoryEditor(category) {
+  editingCategory = category;
+  byId('category-editor-title').textContent = category ? 'Modifier la catégorie' : 'Nouvelle catégorie';
+  byId('category-form-error').textContent = '';
+  categoryForm.elements.categoryName.value = category?.name || '';
+  byId('category-editor').showModal();
+}
+function checkLibraryRecord(items, original) {
+  if (original && JSON.stringify(items.find(({id}) => id === original.id)) !== JSON.stringify(original)) {
+    throw Error('Cet élément a changé sur un autre appareil. Ouvre à nouveau sa dernière version.');
+  }
+}
+async function saveLibrary(next) {
+  if (!libraryReady()) throw Error('Reconnecte-toi pour enregistrer tes modèles.');
+  await save(prospects, validatedLibrary(next));
+}
+async function deleteMessage(message) {
+  if (!confirm('Supprimer le modèle « ' + message.title + ' » ?')) return;
+  try {
+    const {categories, messages} = currentLibrary();
+    checkLibraryRecord(messages, message);
+    await saveLibrary({categories, messages: messages.filter(({id}) => id !== message.id)});
+    libraryFeedback('Modèle supprimé.');
+  } catch (issue) { libraryFeedback(issue.message); }
+}
+async function submitLibraryEditor(event, errorId, update) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit.disabled) return;
+  byId(errorId).textContent = '';
+  submit.disabled = true;
+  try {
+    const message = update();
+    await saveLibrary(message.library);
+    form.closest('dialog').close();
+    libraryFeedback(message.feedback);
+  } catch (issue) {
+    byId(errorId).textContent = issue.message;
+  } finally { submit.disabled = false; }
+}
+messageForm.addEventListener('submit', event => submitLibraryEditor(event, 'message-form-error', () => {
+  const {categories, messages} = currentLibrary();
+  const fields = messageForm.elements;
+  const title = fields.title.value.trim();
+  const body = fields.body.value;
+  if (!title || !body.trim()) throw Error('Renseigne le titre et le texte du message.');
+  checkLibraryRecord(messages, editingMessage);
+  const updated = {id: editingMessage?.id || crypto.randomUUID(), title, body, category: fields.category.value, network: fields.network.value};
+  return {
+    library: {categories, messages: editingMessage ? messages.map(item => item.id === updated.id ? updated : item) : [updated, ...messages]},
+    feedback: editingMessage ? 'Modèle modifié.' : 'Modèle créé.'
+  };
+}));
+categoryForm.addEventListener('submit', event => submitLibraryEditor(event, 'category-form-error', () => {
+  const {categories, messages} = currentLibrary();
+  const name = categoryForm.elements.categoryName.value.trim();
+  if (!name) throw Error('Renseigne le nom de la catégorie.');
+  checkLibraryRecord(categories, editingCategory);
+  if (categories.some(item => item.id !== editingCategory?.id && normalize(item.name) === normalize(name))) {
+    throw Error('Une catégorie porte déjà ce nom.');
+  }
+  const updated = {id: editingCategory?.id || crypto.randomUUID(), name};
+  return {
+    library: {categories: editingCategory ? categories.map(item => item.id === updated.id ? updated : item) : [...categories, updated], messages},
+    feedback: editingCategory ? 'Catégorie modifiée.' : 'Catégorie créée.'
+  };
+}));
+byId('new-message').addEventListener('click', () => openMessageEditor(null));
+byId('new-category').addEventListener('click', () => openCategoryEditor(null));
+byId('library-login').addEventListener('click', () => byId('sync-login').click());
+byId('message-search').addEventListener('input', renderMessageList);
+byId('message-category-filter').addEventListener('change', renderMessageList);
+byId('message-network-filter').addEventListener('change', renderMessageList);
+for (const button of document.querySelectorAll('[data-close-library]')) {
+  button.addEventListener('click', () => byId(button.dataset.closeLibrary).close());
+}
 function render() {
+  renderLibrary();
   renderLeads();
   renderLeadCards(byId('local-lead-list'), localLeads);
   const activeProspects = prospects.filter(item => !meetingDate(item));
@@ -1413,6 +1692,7 @@ setupSync().catch(issue => {
   byId('sync-panel').hidden = false;
   byId('sync-login').hidden = true;
   byId('sync-error').textContent = 'Synchronisation indisponible. ' + issue.message;
+  byId('library-connection-status').textContent = 'Synchronisation indisponible. Recharge la page pour réessayer.';
 });
 </script>
 </body>
