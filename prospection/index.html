@@ -55,6 +55,10 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <div class="filters">
   <select id="lead-network" aria-label="Filtrer les profils repérés par réseau"><option value="">Tous les réseaux</option><option>LinkedIn</option><option>Instagram</option></select>
 </div>
+<div id="discovery-notice" class="row section-gap" hidden>
+  <span id="discovery-feedback" role="status"></span>
+  <button type="button" id="undo-dismiss-lead" hidden>Annuler le masquage</button>
+</div>
 <section id="new-profile-selection" aria-labelledby="new-profile-title">
   <h3 id="new-profile-title">Sélection du 7 décembre</h3>
   <div id="new-lead-list" class="section-gap"></div>
@@ -941,15 +945,46 @@ const latestLeads = [
     signal: 'Présente un catalogue d’ateliers pour les entreprises, dont des formats sur le stress et la charge mentale. À qualifier pour un besoin de coordination.'
   }
 ];
+const dismissedLeadKey = 'carnet-obm-dismissed-leads';
+let dismissedLeads = new Set();
+let lastDismissedLead = null;
+try {
+  const saved = JSON.parse(localStorage.getItem(dismissedLeadKey) || '[]');
+  if (Array.isArray(saved)) dismissedLeads = new Set(saved);
+} catch {}
+function setLeadDismissed(lead, dismissed) {
+  const next = new Set(dismissedLeads);
+  const name = leadName(lead.name);
+  if (dismissed) next.add(name);
+  else next.delete(name);
+  const feedback = byId('discovery-feedback');
+  const undo = byId('undo-dismiss-lead');
+  byId('discovery-notice').hidden = false;
+  try {
+    localStorage.setItem(dismissedLeadKey, JSON.stringify([...next]));
+  } catch {
+    feedback.textContent = 'Impossible d’enregistrer ce choix sur cet appareil.';
+    return;
+  }
+  dismissedLeads = next;
+  lastDismissedLead = dismissed ? lead : null;
+  feedback.textContent = lead.name + (dismissed ? ' est masqué dans Prospects repérés.' : ' est de nouveau visible.');
+  undo.hidden = !dismissed;
+  renderLeads();
+  if (dismissed) undo.focus();
+}
+byId('undo-dismiss-lead').addEventListener('click', () => {
+  if (lastDismissedLead) setLeadDismissed(lastDismissedLead, false);
+});
 function renderLeads() {
   const network = byId('lead-network').value;
-  const eligible = lead => !isTrackedLead(lead) && (!network || leadChannel(lead.profile) === network);
+  const eligible = lead => !isTrackedLead(lead) && !dismissedLeads.has(leadName(lead.name)) && (!network || leadChannel(lead.profile) === network);
   const recent = latestLeads.filter(eligible);
-  renderLeadCards(byId('new-lead-list'), recent);
+  renderLeadCards(byId('new-lead-list'), recent, true);
   byId('new-lead-empty').hidden = recent.length > 0;
   const available = [...leads, ...extraLeads.filter(lead => leadChannel(lead.profile) === (network || 'LinkedIn'))].filter(eligible);
   byId('suggested-profiles').hidden = !available.length;
-  renderLeadCards(byId('lead-list'), available);
+  renderLeadCards(byId('lead-list'), available, true);
 }
 byId('lead-network').addEventListener('change', renderLeads);
 byId('prospect-link-form').addEventListener('submit', event => {
@@ -976,7 +1011,7 @@ byId('prospect-link-form').addEventListener('submit', event => {
     : key.startsWith('instagram.com/') ? 'Instagram' : 'Site web';
   updateStageOptions(form.elements.stage, form.elements.channel.value);
 });
-function renderLeadCards(list, entries) {
+function renderLeadCards(list, entries, canDismiss = false) {
   list.replaceChildren();
   for (const lead of entries) {
     const card = element('article', '', 'panel lead');
@@ -999,6 +1034,12 @@ function renderLeadCards(list, entries) {
     actions.append(link('Voir l’offre ↗', lead.offer));
     if (lead.profile) actions.append(link('Voir le profil ' + leadChannel(lead.profile) + ' ↗', lead.profile));
     actions.append(add);
+    if (canDismiss) {
+      const dismiss = element('button', 'Masquer');
+      dismiss.setAttribute('aria-label', 'Masquer ' + lead.name);
+      dismiss.addEventListener('click', () => setLeadDismissed(lead, true));
+      actions.append(dismiss);
+    }
     card.append(element('h3', lead.name), element('span', [lead.city, lead.niche].filter(Boolean).join(' · '), 'tag section-gap'),
       element('p', lead.signal));
     if (lead.question) card.append(element('p', 'Question à poser · ' + lead.question, 'muted'));
