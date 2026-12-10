@@ -154,7 +154,7 @@ input,select,textarea{width:100%;font:inherit;border:1px solid #829B97;border-ra
 <label>Consigner un rendez-vous réalisé<input name="heldMeeting" type="date"></label>
 <label class="wide">Signal observé et notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Programme lancé en janvier, ateliers mensuels, lien de la publication…"></textarea></label>
 <label class="interaction-field">Date de la dernière interaction<input name="interactionDate" type="date"></label>
-<label class="interaction-field">Type d’interaction<select name="interactionType"><option value="">Choisir un type</option><option>Message privé</option><option>Commentaire sur une publication</option><option>Réaction</option><option>Réponse à une story</option><option>Autre échange</option></select></label>
+<label class="interaction-field">Type d’interaction<select name="interactionType"><option value="">Choisir un type</option><option>Message privé</option><option>Commentaire sur une publication</option><option>Réaction</option><option>Réponse à une story</option><option>Commencer à suivre</option><option>Autre échange</option></select></label>
 <label class="interaction-field wide">Date du rappel relationnel<input name="relationReminder" type="date"></label>
 <div class="interaction-field wide actions"><button type="button" id="clear-relation-reminder">Effacer le rappel relationnel</button></div>
 <label class="wide">Infos à retenir<textarea name="keyInfo" rows="3" placeholder="Tutoiement, fonction, réseau, région ou intérêts communs…"></textarea></label>
@@ -216,7 +216,7 @@ const stages = [
   'Connexion à envoyer', 'Connexion en attente', 'Remerciement de connexion à envoyer',
   'Relance 1', 'Relance 2', 'Relance 3', 'Relance 4', 'Relance 5', 'Suivi terminé',
   'Remerciement envoyé · En attente de réponse', 'Discussion engagée', 'Demande annulée',
-  'Lien à développer', 'Invitation à échanger envoyée', 'Rendez-vous planifié'
+  'Lien à développer', 'Invitation à échanger envoyée', 'Rendez-vous planifié', 'À suivre'
 ];
 const finishedStage = 8;
 const introSentStage = 9;
@@ -225,8 +225,11 @@ const cancelledStage = 11;
 const relationshipStage = 12;
 const invitationStage = 13;
 const plannedMeetingStage = 14;
+const instagramFollowStage = 15;
+const linkedinOpeningStages = [0,1,2,introSentStage];
+const followInteraction = 'Commencer à suivre';
 const followupStages = [3,4,5,6,7];
-const stageOrder = [0,1,2,introSentStage,relationshipStage,discussionStage,invitationStage,...followupStages,plannedMeetingStage,finishedStage,cancelledStage];
+const stageOrder = [...linkedinOpeningStages,instagramFollowStage,relationshipStage,discussionStage,invitationStage,...followupStages,plannedMeetingStage,finishedStage,cancelledStage];
 const completionLabels = [
   'Demande de connexion envoyée', 'Connexion acceptée', 'Remerciement de connexion envoyé',
   'Relance 1 envoyée', 'Relance 2 envoyée', 'Relance 3 envoyée',
@@ -286,7 +289,25 @@ function prospectDeadline(item, stage = storedStage(item)) {
   const sent = manual || (imported ? contactDate(imported) : '');
   return sent ? businessDate(sent, 5) : '';
 }
+function stageAllowed(stage, channel) {
+  if (channel === 'Instagram') return !linkedinOpeningStages.includes(stage);
+  return !channel || stage !== instagramFollowStage;
+}
+function updateStageOptions(select, channel) {
+  for (const option of select.options) {
+    option.hidden = option.disabled = Boolean(option.value) && !stageAllowed(Number(option.value), channel);
+  }
+  if (select.selectedOptions[0]?.disabled) {
+    select.value = select === form.elements.stage ? String(channel === 'Instagram' ? instagramFollowStage : 0) : '';
+  }
+}
 function storedStage(item) {
+  const stage = recordedStage(item);
+  if (item.channel === 'Instagram' && linkedinOpeningStages.includes(stage)) return instagramFollowStage;
+  if (item.channel !== 'Instagram' && stage === instagramFollowStage) return 0;
+  return stage;
+}
+function recordedStage(item) {
   if (['Client','Clôturé'].includes(item.status)) return finishedStage;
   if (item.status === 'RDV prévu') return plannedMeetingStage;
   const explicit = Number.isInteger(item.stage) && stages[item.stage] ? item.stage : undefined;
@@ -508,6 +529,7 @@ function render() {
   byId('reminder-label').textContent = reminders.join(' · ');
   const query = normalize(byId('search').value.trim());
   const channel = byId('filter-channel').value;
+  updateStageOptions(byId('filter-stage'), channel);
   const status = byId('filter-status').value;
   const stageFilter = byId('filter-stage').value;
   renderKpi(activeProspects);
@@ -525,7 +547,9 @@ function render() {
   byId('board-hint').hidden = !boardMode || !visible.length;
   byId('board-phases').hidden = !boardMode || !visible.length;
   const lanes = [];
+  const showInstagramLane = channel === 'Instagram' || (!channel && activeProspects.some(item => item.channel === 'Instagram'));
   if (boardMode && visible.length) for (const index of stageOrder) {
+    if (!stageAllowed(index, channel) || (index === instagramFollowStage && !showInstagramLane)) continue;
     const stage = stages[index];
     const lane = element('section', '', 'lane');
     const count = visible.filter(item => getStage(item) === index).length;
@@ -598,6 +622,11 @@ function render() {
     }
     if (item.channel === 'LinkedIn' && stage === 0) card.append(element('p', 'Briskine : conn1 (réseau commun) ou conn2 (profil suggéré).', 'muted small'));
     if (item.channel === 'LinkedIn' && stage === 2) card.append(element('p', 'Briskine : Remerciement – Connexion.', 'muted small'));
+    if (stage === instagramFollowStage) {
+      const follow = element('button', 'Suivi effectué', 'primary');
+      follow.addEventListener('click', () => openInteractionEditor(item, true));
+      actions.append(follow);
+    }
     const completion = completionLabels[stage];
     if (completion) {
       const advance = element('button', completion, 'primary');
@@ -945,6 +974,7 @@ byId('prospect-link-form').addEventListener('submit', event => {
   form.elements.profile.value = profile;
   form.elements.channel.value = key.startsWith('linkedin.com/') ? 'LinkedIn'
     : key.startsWith('instagram.com/') ? 'Instagram' : 'Site web';
+  updateStageOptions(form.elements.stage, form.elements.channel.value);
 });
 function renderLeadCards(list, entries) {
   list.replaceChildren();
@@ -958,6 +988,7 @@ function renderLeadCards(list, entries) {
       openEditor(null, lead.offer);
       for (const field of ['name','niche','profile']) form.elements[field].value = lead[field] ?? '';
       form.elements.channel.value = lead.profile ? leadChannel(lead.profile) : 'Site web';
+      updateStageOptions(form.elements.stage, form.elements.channel.value);
       if (!lead.profile) {
         form.elements.profile.value = lead.offer;
       }
@@ -995,14 +1026,16 @@ function calendarDate(value, days) {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
-function openInteractionEditor(item) {
+function openInteractionEditor(item, markFollow = false) {
   openEditor(item);
   interactionOnly = true;
   form.classList.add('interaction-only');
   byId('delete').hidden = true;
-  byId('editor-title').textContent = 'Noter une interaction · ' + item.name;
+  byId('editor-title').textContent = (markFollow ? 'Suivi effectué' : 'Noter une interaction') + ' · ' + item.name;
   form.elements.interactionDate.value = today();
-  form.elements.interactionType.value = '';
+  form.elements.interactionDate.required = markFollow;
+  form.elements.interactionType.value = markFollow ? followInteraction : '';
+  form.elements.interactionType.disabled = markFollow;
   suggestRelationReminder();
   form.elements.interactionDate.focus();
 }
@@ -1045,6 +1078,8 @@ function openEditor(item, source = '') {
   form.classList.remove('interaction-only');
   recordedStep = null;
   form.elements.eventDate.required = false;
+  form.elements.interactionDate.required = false;
+  form.elements.interactionType.disabled = false;
   form.elements.followup.required = false;
   byId('prospecting-date-label').textContent = 'Date du prochain rappel';
   byId('event-date-field').hidden = true;
@@ -1066,11 +1101,14 @@ function openEditor(item, source = '') {
     form.elements.stage.value = String(stage);
     if (stage === plannedMeetingStage) byId('prospecting-date-label').textContent = 'Date du rendez-vous';
   }
+  updateStageOptions(form.elements.stage, form.elements.channel.value);
   editor.showModal();
   form.elements.name.focus();
 }
 for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => show(button.dataset.view));
 for (const button of document.querySelectorAll('[data-add]')) button.addEventListener('click', () => openEditor(null));
+form.elements.channel.addEventListener('change', () => updateStageOptions(form.elements.stage, form.elements.channel.value));
+byId('filter-channel').addEventListener('input', event => updateStageOptions(byId('filter-stage'), event.target.value));
 for (const id of ['search','filter-channel','filter-status','filter-stage']) byId(id).addEventListener('input', render);
 byId('toggle-board').addEventListener('click', event => {
   boardMode = !boardMode;
@@ -1137,6 +1175,10 @@ form.addEventListener('submit', async event => {
   const item = interactionOnly
     ? { ...prospects.find(record => record.id === editing), ...Object.fromEntries(interactionFields.map(field => [field, values[field]])) }
     : {id: editing ?? crypto.randomUUID(), ...values, stage, postDate: form.elements.postDate.value};
+  if (item.channel === 'Instagram' && storedStage(item) === instagramFollowStage
+    && item.interactionType === followInteraction && item.interactionDate) {
+    item.stage = relationshipStage;
+  }
   item.automaticRelationReminder = automaticRelationReminder;
   try {
     guardEditor();
